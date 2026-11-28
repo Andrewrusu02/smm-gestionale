@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarClock, Hand, Plus, Search, Undo2, Wand2 } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, Hand, MoreHorizontal, Pencil, Plus, Search, Undo2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,49 +10,75 @@ import { useAuth } from "@/context/AuthContext";
 import { api, errMsg, useApi } from "@/lib/api";
 import { fmtDate, PRIORITY, TASK_STATUSES, todayISO } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useUrlParam } from "@/lib/useUrlParam";
 
 function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComplete }) {
   const mine = t.assignee_id === me.id;
   const canEdit = isAdmin || mine || t.created_by === me.id;
-  const late = t.due_date && t.status !== "completato" && t.due_date < todayISO();
+  const done = t.status === "completato";
+  const late = t.due_date && !done && t.due_date < todayISO();
+  const canClaim = !t.assignee_id && !done;
+  const canRelease = (mine || (isAdmin && t.assignee_id)) && !done;
   return (
-    <div draggable={canEdit} onDragStart={(e) => e.dataTransfer.setData("text/plain", String(t.id))} data-testid={`task-card-${t.id}`}
-      className={cn("rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md", canEdit && "cursor-grab active:cursor-grabbing")}>
-      <div className="mb-2 flex items-center gap-1.5">
-        <Chip className={(PRIORITY[t.priority] || PRIORITY.media).chip}>{(PRIORITY[t.priority] || PRIORITY.media).label}</Chip>
-        {t.auto_generated && <Chip className="border-indigo-200 bg-indigo-50 text-indigo-700"><Wand2 className="h-3 w-3" />Piano ed.</Chip>}
-      </div>
-      <button onClick={() => canEdit && onEdit(t)} className="block text-left text-sm font-semibold text-slate-800 hover:text-indigo-700" data-testid={`task-title-${t.id}`}>{t.title}</button>
-      {t.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{t.description}</p>}
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-        <span className={cn("flex items-center gap-1", late && "font-semibold text-rose-600")}><CalendarClock className="h-3.5 w-3.5" />{fmtDate(t.due_date)}</span>
-        {t.assignee_name ? (
-          <span className="flex items-center gap-1.5" data-testid={`task-assignee-${t.id}`}>
-            <UserAvatar name={t.assignee_name} url={t.assignee_avatar_url} size="xs" />
-            {mine ? "Tu" : t.assignee_name.split(" ")[0]}
-          </span>
-        ) : <span className="italic">Non assegnato</span>}
-      </div>
-      <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
-        {t.status !== "completato" && (
-          <Button size="sm" onClick={() => onComplete(t)} className="h-8 flex-1 rounded-lg bg-emerald-600 text-xs hover:bg-emerald-700" data-testid={`complete-task-${t.id}`}>
-            Completa
-          </Button>
-        )}
-        {!t.assignee_id && t.status !== "completato" && (
-          <Button size="sm" onClick={() => onClaim(t)} className="h-8 flex-1 rounded-lg bg-indigo-600 text-xs hover:bg-indigo-700" data-testid={`take-charge-button-task-${t.id}`}>
-            <Hand className="mr-1.5 h-3.5 w-3.5" />Prendi in carico
-          </Button>
-        )}
+    <div draggable={canEdit && !done} onDragStart={(e) => e.dataTransfer.setData("text/plain", String(t.id))} data-testid={`task-card-${t.id}`}
+      className={cn("group relative rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-shadow hover:shadow-md", canEdit && !done && "cursor-grab active:cursor-grabbing")}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          {t.priority === "alta" && <Chip className={cn("mb-1", PRIORITY.alta.chip)} testId={`task-priority-${t.id}`}>Alta</Chip>}
+          <button onClick={() => canEdit && onEdit(t)} title={t.description || t.title}
+            className={cn("block w-full text-left text-sm font-semibold leading-snug hover:text-indigo-700", done ? "text-slate-500" : "text-slate-800")} data-testid={`task-title-${t.id}`}>
+            {done && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />}{t.title}
+          </button>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{t.client_name || "Interno"}</p>
+        </div>
         {canEdit && (
-          <NativeSelect value={t.status} onChange={(e) => onMove(t, e.target.value)} className="h-8 flex-1 text-xs" data-testid={`task-status-change-${t.id}`}>
-            {TASK_STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-          </NativeSelect>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="Azioni" data-testid={`task-menu-${t.id}`}
+                className="-mr-1 shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onSelect={() => onEdit(t)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
+              {canClaim && <DropdownMenuItem onSelect={() => onClaim(t)} data-testid={`take-charge-button-task-${t.id}`}><Hand className="mr-2 h-4 w-4" />Prendi in carico</DropdownMenuItem>}
+              {canRelease && <DropdownMenuItem onSelect={() => onRelease(t)} data-testid={`release-task-${t.id}`}><Undo2 className="mr-2 h-4 w-4" />Rilascia</DropdownMenuItem>}
+              {!done && <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-semibold text-slate-500">Sposta in</DropdownMenuLabel>
+                {TASK_STATUSES.filter((s) => s.key !== t.status).map((s) => (
+                  <DropdownMenuItem key={s.key} onSelect={() => onMove(t, s.key)} data-testid={`task-move-${t.id}-${s.key}`}>
+                    <span className={cn("mr-2 h-2 w-2 rounded-full", s.bar)} />{s.label}
+                  </DropdownMenuItem>
+                ))}
+              </>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-        {(mine || (isAdmin && t.assignee_id)) && t.status !== "completato" && (
-          <Button size="icon" variant="ghost" className="h-8 w-8" title="Rilascia" onClick={() => onRelease(t)} data-testid={`release-task-${t.id}`}><Undo2 className="h-4 w-4" /></Button>
-        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+        <span className={cn("flex items-center gap-1", late && "font-semibold text-rose-600")}>
+          <CalendarClock className="h-3.5 w-3.5" />{done ? `Completato ${fmtDate(t.completed_at)}` : fmtDate(t.due_date)}
+        </span>
+        <span className="flex items-center gap-1.5">
+          {!done && canClaim && (
+            <Button size="sm" variant="ghost" onClick={() => onClaim(t)} className="h-6 px-1.5 text-[11px] text-indigo-600 hover:bg-indigo-50" data-testid={`claim-quick-${t.id}`}>
+              <Hand className="mr-1 h-3 w-3" />Prendi
+            </Button>
+          )}
+          {!done && (
+            <Button size="sm" onClick={() => onComplete(t)} data-testid={`complete-task-${t.id}`}
+              className="h-6 rounded-md bg-emerald-600 px-2 text-[11px] hover:bg-emerald-700 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100">
+              <Check className="mr-1 h-3 w-3" />Completa
+            </Button>
+          )}
+          {t.assignee_name
+            ? <span title={mine ? "Assegnato a te" : `Assegnato a ${t.assignee_name}`} data-testid={`task-assignee-${t.id}`}><UserAvatar name={t.assignee_name} url={t.assignee_avatar_url} size="xs" /></span>
+            : <span className="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-slate-300 text-slate-400" title="Non assegnato"><UserRound className="h-3 w-3" /></span>}
+        </span>
       </div>
     </div>
   );
@@ -60,7 +86,11 @@ function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComple
 
 export default function Tasks() {
   const { user, isAdmin } = useAuth();
-  const { data: tasks, loading, reload } = useApi("/tasks");
+  const { data: openTasks, loading, reload: reloadOpen } = useApi("/tasks");
+  const [showDone, setShowDone] = useState(false);
+  const { data: doneTasks, reload: reloadDone } = useApi(showDone ? "/tasks?completed_days=7" : null);
+  const tasks = useMemo(() => [...(openTasks || []), ...(showDone ? doneTasks || [] : [])], [openTasks, doneTasks, showDone]);
+  const reload = async () => { await Promise.all([reloadOpen(), showDone ? reloadDone() : null]); };
   const { data: clients } = useApi("/clients/basic");
   const { data: users } = useApi("/users/basic");
   const [filter, setFilter] = useState({ q: "", client: "", scope: "tutti" });
@@ -68,7 +98,7 @@ export default function Tasks() {
   const [dialog, setDialog] = useState({ open: false, task: null });
   const [over, setOver] = useState(null);
 
-  const visible = useMemo(() => (tasks || []).filter((t) =>
+  const visible = useMemo(() => tasks.filter((t) =>
     `${t.title} ${t.client_name || ""}`.toLowerCase().includes(filter.q.toLowerCase()) &&
     (!filter.client || String(t.client_id) === filter.client) &&
     (filter.scope === "tutti" || (filter.scope === "miei" ? t.assignee_id === user.id : !t.assignee_id))), [tasks, filter, user.id]);
@@ -95,13 +125,13 @@ export default function Tasks() {
   const drop = (status) => (e) => {
     e.preventDefault();
     setOver(null);
-    const t = (tasks || []).find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
+    const t = tasks.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
     if (t) move(t, status);
   };
 
   return (
     <div data-testid="tasks-page">
-      <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Gestisci lavori e attività in un unico flusso. Il prezzo è sempre l'entrata pattuita col cliente; il compenso si registra solo alla chiusura."
+      <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Lavori e attività di tutti i clienti: trascina le card per cambiare stato."
         actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro / attività</Button>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative md:w-72">
@@ -118,10 +148,15 @@ export default function Tasks() {
               className={cn("rounded-lg px-3 py-1.5 text-sm font-semibold", filter.scope === k ? "bg-white shadow-sm" : "text-slate-500")}>{l}</button>
           ))}
         </div>
+        <button type="button" onClick={() => setShowDone((v) => !v)} aria-pressed={showDone} data-testid="tasks-show-done"
+          className={cn("inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors",
+            showDone ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-500 hover:text-slate-700")}>
+          <CheckCircle2 className="h-4 w-4" />Completati ultimi 7 giorni
+        </button>
       </div>
-      {loading && !tasks ? <Loading /> : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {TASK_STATUSES.filter((s) => s.key !== "completato").map((s) => {
+      {loading && !openTasks ? <Loading /> : (
+        <div className={cn("grid grid-cols-1 gap-4 md:grid-cols-2", showDone ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+          {TASK_STATUSES.filter((s) => showDone || s.key !== "completato").map((s) => {
             const col = visible.filter((t) => t.status === s.key);
             return (
               <div key={s.key} onDragOver={(e) => { e.preventDefault(); setOver(s.key); }} onDragLeave={() => setOver(null)} onDrop={drop(s.key)}
@@ -131,7 +166,7 @@ export default function Tasks() {
                   <span className="flex items-center gap-2 text-sm font-bold text-slate-700"><span className={cn("h-2 w-2 rounded-full", s.bar)} />{s.label}</span>
                   <span className="font-num rounded-md bg-white px-2 py-0.5 text-xs font-bold text-slate-500" data-testid={`kanban-count-${s.key}`}>{col.length}</span>
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {col.map((t) => <TaskCard key={t.id} t={t} me={user} isAdmin={isAdmin} onClaim={claim} onRelease={release} onMove={move} onComplete={(task) => setDialog({ open: true, task, complete: true })} onEdit={(task) => setDialog({ open: true, task, complete: false, singleJob: false })} />)}
                   {col.length === 0 && <p className="py-8 text-center text-xs text-slate-400">Nessun task</p>}
                 </div>

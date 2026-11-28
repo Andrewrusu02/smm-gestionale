@@ -101,6 +101,7 @@
 .dark .hover\:bg-emerald-50:hover { background-color: rgb(16 185 129 / 0.14); }
 .dark .hover\:bg-rose-50:hover { background-color: rgb(244 63 94 / 0.14); }
 .dark .hover\:bg-slate-100:hover { background-color: #2b3850; }
+.dark .hover\:bg-indigo-50:hover { background-color: rgb(99 102 241 / 0.14); }
 .dark .hover\:bg-amber-100:hover { background-color: rgb(245 158 11 / 0.22); }
 .dark .hover\:bg-indigo-50\/40:hover { background-color: rgb(99 102 241 / 0.11); }
 .dark .hover\:text-emerald-800:hover { color: #6ee7b7; }

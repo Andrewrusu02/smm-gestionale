@@ -25,3 +25,12 @@ def test_assignee_id_everywhere(client, admin_headers, admin):
 def test_unassigned_task_has_null_assignee(client, admin_headers):
     _, t = _task(client, admin_headers)
     assert "assignee_id" in t and t["assignee_id"] is None
+
+
+def test_completed_last_days_filter(client, admin_headers):
+    _, t = _task(client, admin_headers)
+    _, open_task = _task(client, admin_headers, title="Ancora aperto")
+    assert client.post(f"/api/tasks/{t['id']}/complete", headers=admin_headers, json={"client_revenue": 100}).status_code == 200
+    recent = client.get("/api/tasks?completed_days=7", headers=admin_headers).json()
+    assert [x["id"] for x in recent] == [t["id"]]
+    assert open_task["id"] in [x["id"] for x in client.get("/api/tasks", headers=admin_headers).json()]

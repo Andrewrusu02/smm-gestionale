@@ -198,9 +198,14 @@ def delete_post(post_id: int, bg: BackgroundTasks, user: User = Depends(require_
 
 @router.get("/tasks")
 def list_tasks(status: Optional[str] = None, client_id: Optional[int] = None, assignee_id: Optional[int] = None,
-               mine: bool = False, unassigned: bool = False, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+               mine: bool = False, unassigned: bool = False, completed_days: Optional[int] = None,
+               user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     q = db.query(Task)
-    if status:
+    if completed_days:
+        # Completati negli ultimi N giorni (filtro "Completati ultimi 7 giorni" della bacheca).
+        since = datetime.combine(date.today() - timedelta(days=max(1, min(completed_days, 90))), time.min)
+        q = q.filter(Task.status == "completato", Task.completed_at >= since)
+    elif status:
         q = q.filter(Task.status.in_(status.split(",")))
     else:
         q = q.filter(Task.status != "completato")
