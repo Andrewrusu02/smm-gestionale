@@ -91,3 +91,12 @@ def test_dashboard_month_kpis_and_profitability(client, admin_headers):
     assert life["entrate_lavori"] == 150 and life["spese_totali"] == 60 and life["canoni"] == 300
     overdue = client.get("/api/payments", headers=h).json()[0]
     assert "client_phone" in overdue and "client_email" in overdue
+
+
+def test_client_table_columns(client, admin_headers):
+    c = _setup(client, admin_headers)
+    row = next(x for x in client.get("/api/clients", headers=admin_headers).json() if x["id"] == c["id"])
+    assert row["last_work_date"] == date.today().isoformat()
+    assert row["overdue_amount"] == 0
+    # Standard: 4 reel + 2 sessioni + 4 caroselli + 5 grafiche = 15, usati 1 reel e 1 grafica.
+    assert row["credits_remaining"] == 13

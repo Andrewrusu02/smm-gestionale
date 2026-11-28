@@ -75,6 +75,11 @@ def client_out(db, c: Client):
     d["work_revenue_paid"] = round(sum(p.amount for p in work_payments if p.status == "saldato"), 2)
     d["work_revenue_balance"] = round(d["work_revenue_total"] - d["work_revenue_paid"], 2)
     d["is_active"] = is_active_client(c)
+    # Colonne della vista tabella della pagina Clienti.
+    d["credits_remaining"] = sum(u["remaining"] for u in d["usage"]) if d["usage"] else None
+    d["overdue_amount"] = round(sum(p.amount for p in c.payments if p.status == "in_ritardo"), 2)
+    last = max((w.date for w in c.work_logs), default=None)
+    d["last_work_date"] = last.isoformat() if last else None
     return d
 
 
