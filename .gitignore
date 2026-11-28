@@ -68,3 +68,13 @@ Thumbs.db
 *.tgz
 .cache/
 .ipynb_checkpoints/
+
+# Server: configurazione, dati e copie locali (mai su GitHub)
+*.env
+!.env.example
+*.db-journal
+*.db-wal
+*.db-shm
+backups/
+smm-copia*
+frontend/build/
