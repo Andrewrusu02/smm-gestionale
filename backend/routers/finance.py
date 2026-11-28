@@ -133,6 +133,9 @@ def _clear_client_if_requested(worklog: WorkLog, body: WorkLogUpdate) -> None:
 def payment_out(p: Payment):
     d = p.to_dict()
     d["client_name"] = p.client.name if p.client else None
+    # Contatti per il pulsante "Sollecita" (WhatsApp o email).
+    d["client_phone"] = p.client.phone if p.client else None
+    d["client_email"] = p.client.email if p.client else None
     d["task_title"] = p.task.title if p.task else None
     return d
 
@@ -476,19 +479,26 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
         k = period_of(p.paid_date)
         if p.status == "saldato":
             cash[k] += p.amount
+    # Canoni: rate di abbonamento del mese (per competenza, campo period). I lavori in abbonamento hanno
+    # entrata 0, quindi il fatturato dei clienti in abbonamento è il canone.
+    fees = defaultdict(float)
+    fee_rows = db.query(Payment).filter(Payment.kind == "abbonamento", Payment.period.in_(periods)).all()
+    for p in fee_rows:
+        fees[p.period] += p.amount or 0
     logs = db.query(WorkLog).filter(WorkLog.date >= first, WorkLog.date <= last).all()
     for w in logs:
         k = period_of(w.date)
         revenue = w.revenue_amount or 0
         expense = w.worker_expense or 0
-        rev[k] += revenue
         cost[k] += expense
         if is_subscription_work(w):
-            rev_sub[k] += revenue
             n_sub[k] += 1
         else:
             rev_jobs[k] += revenue
             n_jobs[k] += 1
+    for k in periods:
+        rev_sub[k] = fees[k]
+        rev[k] = rev_sub[k] + rev_jobs[k]
     expenses = db.query(Expense).all()
     general = {k: total_in_month(expenses, *map(int, k.split("-"))) for k in periods}
     series = [{
@@ -496,6 +506,7 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
         "incassato": round(cash[k], 2), "spese": round(cost[k], 2), "utile": round(rev[k] - cost[k], 2),
         "spese_generali": general[k], "utile_reale": round(rev[k] - cost[k] - general[k], 2),
         "n_lavori_abbonamento": n_sub[k], "n_lavori_singoli": n_jobs[k],
+        "costi": round(cost[k] + general[k], 2),
     } for k in periods]
 
     active = db.query(Client).filter(Client.active.is_(True)).all()
@@ -524,6 +535,14 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
                                         Payment.due_date <= date.today() + timedelta(days=10)) \
         .order_by(Payment.due_date).all()
     cur = series[-1]
+    month_first, month_last = month_bounds(current)
+    # Da incassare: tutto ciò che non è saldato con scadenza entro la fine del mese scelto.
+    receivable = [p for p in db.query(Payment).filter(Payment.status != "saldato", Payment.amount > 0,
+                                                      Payment.due_date <= month_last).all()]
+    receivable_late = [p for p in receivable if p.status == "in_ritardo"]
+    profitability = _client_profitability(db, current, month_first, month_last,
+                                          [w for w in logs if month_first <= w.date <= month_last],
+                                          [p for p in fee_rows if p.period == current])
     return {
         "series": series,
         "kpi": {
@@ -533,6 +552,9 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
             # Utile reale: fatturato del mese − compensi del team − spese generali dell'agenzia del mese.
             "spese_generali_mese": cur["spese_generali"], "utile_reale_mese": cur["utile_reale"],
             "incassato_mese": cur["incassato"], "mrr": mrr,
+            "costi_mese": cur["costi"],
+            "da_incassare": round(sum(p.amount for p in receivable), 2),
+            "da_incassare_ritardo": round(sum(p.amount for p in receivable_late), 2),
             "periodo_selezionato": current,
             "clienti_attivi": sum(1 for c in active if is_active_client(c)), "abbonamenti_attivi": sum(d["value"] for d in dist),
             "ritardi_count": len(overdue), "ritardi_importo": round(sum(p.amount for p in overdue), 2),
@@ -545,10 +567,52 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
             "utile_netto": round(float(total_revenue) - float(total_expenses), 2),
         },
         "package_distribution": dist,
+        "client_profitability": profitability,
         "leaderboard": leaderboard,
         "overdue_payments": [payment_out(p) for p in overdue[:8]],
         "upcoming_payments": [payment_out(p) for p in upcoming[:8]],
     }
+
+
+def _client_profitability(db, period, start, end, month_logs, month_fees):
+    """Per cliente nel mese: canone + lavori extra fatturati − compensi del team."""
+    rows = {}
+
+    def row(client_id):
+        if client_id not in rows:
+            c = db.get(Client, client_id)
+            rows[client_id] = {"client_id": client_id, "client_name": c.name if c else "Senza cliente",
+                               "canone": 0.0, "extra": 0.0, "compensi": 0.0}
+        return rows[client_id]
+
+    for p in month_fees:
+        row(p.client_id)["canone"] += p.amount or 0
+    for w in month_logs:
+        if not w.client_id:
+            continue
+        r = row(w.client_id)
+        r["compensi"] += w.worker_expense or 0
+        if not is_subscription_work(w):
+            r["extra"] += w.revenue_amount or 0
+    out = []
+    for r in rows.values():
+        revenue = r["canone"] + r["extra"]
+        out.append({**r, "canone": round(r["canone"], 2), "extra": round(r["extra"], 2),
+                    "fatturato": round(revenue, 2), "compensi": round(r["compensi"], 2),
+                    "margine": round(revenue - r["compensi"], 2)})
+    return sorted(out, key=lambda r: r["margine"], reverse=True)
+
+
+@router.get("/reports/lifetime")
+def lifetime_totals(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Totali "da sempre" (spostati dalla dashboard nella pagina Resoconti)."""
+    revenue = db.query(func.coalesce(func.sum(WorkLog.revenue_amount), 0)).scalar() or 0
+    expenses = db.query(func.coalesce(func.sum(WorkLog.worker_expense), 0)).scalar() or 0
+    fees = db.query(func.coalesce(func.sum(Payment.amount), 0)).filter(Payment.kind == "abbonamento").scalar() or 0
+    cashed = db.query(func.coalesce(func.sum(Payment.amount), 0)).filter(Payment.status == "saldato").scalar() or 0
+    return {"entrate_lavori": round(float(revenue), 2), "canoni": round(float(fees), 2),
+            "spese_totali": round(float(expenses), 2), "incassato": round(float(cashed), 2),
+            "utile_netto": round(float(revenue) - float(expenses), 2)}
 
 
 def _eur(value: float) -> str:

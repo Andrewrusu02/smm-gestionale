@@ -74,3 +74,20 @@ def test_payments_order_late_first_then_pending_by_due_date(client, admin_header
     client.post(f"/api/payments/{done}/mark-paid", headers=h, json={})
     ids = [p["id"] for p in client.get("/api/payments", headers=h).json()]
     assert ids == [late_old, late_new, soon, later, done]
+
+
+def test_dashboard_month_kpis_and_profitability(client, admin_headers):
+    h = admin_headers
+    c = _setup(client, h)  # canone Standard 300 € + lavoro extra 150 €, compensi 3 × 20 €
+    dash = client.get("/api/dashboard", headers=h).json()
+    k, cur = dash["kpi"], dash["series"][-1]
+    assert cur["abbonamenti"] == 300 and cur["lavori_singoli"] == 150 and k["fatturato_mese"] == 450
+    assert k["costi_mese"] == 60 and k["utile_reale_mese"] == 390
+    # Solo la rata dell'abbonamento scade nel mese: quella del lavoro extra senza scadenza è a +30 giorni.
+    assert k["da_incassare"] == 300 and k["da_incassare_ritardo"] == 0
+    row = next(r for r in dash["client_profitability"] if r["client_id"] == c["id"])
+    assert (row["canone"], row["extra"], row["compensi"], row["margine"]) == (300, 150, 60, 390)
+    life = client.get("/api/reports/lifetime", headers=h).json()
+    assert life["entrate_lavori"] == 150 and life["spese_totali"] == 60 and life["canoni"] == 300
+    overdue = client.get("/api/payments", headers=h).json()[0]
+    assert "client_phone" in overdue and "client_email" in overdue

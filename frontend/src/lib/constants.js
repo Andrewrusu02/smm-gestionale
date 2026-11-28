@@ -62,6 +62,8 @@ export const LEAD_STATUS = {
 
 const eurFmt = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
 export const eur = (n) => eurFmt.format(n || 0);
+// Asse dei grafici: importi brevi (es. 1,2k €).
+export const eurShort = (n) => (Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })}k €` : `${Math.round(n)} €`);
 
 export const parseDate = (d) => (d && d.length === 10 ? new Date(`${d}T00:00:00`) : new Date(d));
 export const fmtDate = (d) => (d ? parseDate(d).toLocaleDateString("it-IT") : "—");

@@ -17,6 +17,7 @@ export default function Reports() {
   const params = period === "all" ? { client_id: client, user_id: operator } :
     { client_id: client, user_id: operator, year, ...(period === "year" ? {} : { month: period === "current" ? now.getMonth() + 1 : month }) };
   const { data, loading } = useApi(`/reports/jobs${qs(params)}`);
+  const { data: lifetime } = useApi("/reports/lifetime");
   const rows = useMemo(() => data?.rows || [], [data]);
   const grouped = useMemo(() => rows.reduce((acc, row) => {
     const client = row.client_name || "Senza cliente";
@@ -36,6 +37,14 @@ export default function Reports() {
     <PageHeader eyebrow="Analytics" title="Resoconti" subtitle="Consuntivo completo dei lavori effettuati e del margine generato." actions={<><button onClick={exportCsv} className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold">Esporta CSV</button><button onClick={print} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Stampa</button></>} />
     <div className="mb-6 flex flex-wrap gap-3"><NativeSelect className="w-44" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="current">Mese corrente</option><option value="month">Mese specifico</option><option value="year">Anno</option><option value="all">Tutti</option></NativeSelect>{period === "month" && <NativeSelect className="w-36" value={month} onChange={(e) => setMonth(e.target.value)}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(2020, i, 1).toLocaleDateString("it-IT", { month: "long" })}</option>)}</NativeSelect>}{period !== "all" && <input className="h-10 w-28 rounded-lg border bg-white px-3" type="number" value={year} onChange={(e) => setYear(e.target.value)} />}<NativeSelect className="w-48" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Tutti i clienti</option>{(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect><NativeSelect className="w-48" value={operator} onChange={(e) => setOperator(e.target.value)}><option value="">Tutti i collaboratori</option>{(users || []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></div>
     <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3"><StatCard label="Totale fatturato / incassi" value={eur(totals.revenue)} icon={Euro} tone="emerald" /><StatCard label="Totale spese team" value={eur(totals.expense)} icon={Wallet} tone="rose" /><StatCard label="Utile netto" value={eur(totals.margin)} icon={BarChart3} tone="indigo" /></div>
+    {lifetime && <section className="mb-6 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm" data-testid="reports-lifetime">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Totali da sempre</p>
+      <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-5">
+        {[["Entrate lavori", lifetime.entrate_lavori], ["Canoni abbonamento", lifetime.canoni], ["Incassato", lifetime.incassato], ["Compensi team", lifetime.spese_totali], ["Utile sui lavori", lifetime.utile_netto]].map(([l, v]) => (
+          <div key={l}><dt className="text-xs text-slate-500">{l}</dt><dd className="font-num text-base font-bold text-slate-900">{eur(v)}</dd></div>
+        ))}
+      </dl>
+    </section>}
     <Panel title="Lavori effettuati">{loading ? <p className="py-10 text-center text-slate-500">Caricamento report...</p> : !rows.length ? <EmptyState icon={BarChart3} title="Nessun lavoro nel periodo" /> : <div className="space-y-5">{Object.entries(grouped).map(([clientName, groups]) => <div key={clientName} className="rounded-xl border border-slate-200 p-4"><h3 className="mb-3 font-bold text-slate-800">{clientName}</h3>{[["subscription", "Lavori da Abbonamento"], ["single_job", "Lavori Singoli Extra"]].map(([key, label]) => groups[key].length ? <div key={key} className="mb-4 last:mb-0"><h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-indigo-600">{label}</h4><div className="overflow-x-auto"><table className="w-full text-sm"><tbody>{groups[key].map((r) => <tr key={r.id} className="border-b border-slate-100"><td className="p-2">{r.date}</td><td className="p-2">{r.task_title || r.description}</td><td className="p-2">{r.user_name || "—"}</td><td className="p-2 text-right">{eur(r.client_revenue)}</td><td className="p-2 text-right">{eur(r.worker_payout)}</td><td className="p-2 text-right font-bold">{eur(r.margin)}</td></tr>)}</tbody></table></div></div> : null)}</div>)}</div>}</Panel>
   </div>;
 }
