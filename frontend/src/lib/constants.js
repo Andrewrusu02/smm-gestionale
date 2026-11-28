@@ -18,7 +18,7 @@ export const TASK_STATUSES = [
 export const TASK_STATUS_MAP = Object.fromEntries(TASK_STATUSES.map((s) => [s.key, s]));
 
 export const PAYMENT_STATUS = {
-  in_attesa: { label: "Da saldare", chip: "bg-slate-100 text-slate-700 border-slate-200" },
+  in_attesa: { label: "In attesa", chip: "bg-slate-100 text-slate-700 border-slate-200" },
   saldato: { label: "Saldato", chip: "bg-emerald-100 text-emerald-800 border-emerald-200" },
   in_ritardo: { label: "In ritardo", chip: "bg-rose-100 text-rose-800 border-rose-200" },
 };

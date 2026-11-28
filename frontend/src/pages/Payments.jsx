@@ -10,6 +10,7 @@ import { api, errMsg, qs, useApi } from "@/lib/api";
 import { eur, fmtDate, PAYMENT_STATUS, todayISO } from "@/lib/constants";
 import { useUrlParam } from "@/lib/useUrlParam";
 import AccountantExportDialog from "@/components/AccountantExportDialog";
+import MonthPicker from "@/components/MonthPicker";
 
 function PaidDialog({ payment, onClose, onDone }) {
   const [date, setDate] = useState(todayISO());
@@ -19,7 +20,7 @@ function PaidDialog({ payment, onClose, onDone }) {
     setBusy(true);
     try {
       await api.put(`/payments/${payment.id}`, { status: "saldato", paid_date: date || null });
-      toast.success("Pagamento segnato come saldato");
+      toast.success("Pagamento segnato come incassato");
       await onDone();
       onClose();
     } catch (e) {
@@ -31,12 +32,12 @@ function PaidDialog({ payment, onClose, onDone }) {
   return (
     <Dialog open={!!payment} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="mx-4 max-h-[90vh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto p-4 sm:p-6" data-testid="mark-paid-dialog">
-        <DialogHeader><DialogTitle>Pagamento effettuato</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Pagamento incassato</DialogTitle></DialogHeader>
         {payment && <p className="text-sm text-slate-600">{payment.client_name} · <b className="font-num">{eur(payment.amount)}</b></p>}
         <Field label="Data pagamento"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="paid-date-input" /></Field>
         <DialogFooter>
           <Button onClick={submit} disabled={busy} className="bg-emerald-600 hover:bg-emerald-700" data-testid="confirm-mark-paid">
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Segna come saldato
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Segna come incassato
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -170,7 +171,7 @@ export default function Payments() {
 
   return (
     <div data-testid="payments-page">
-      <PageHeader eyebrow="Amministrazione" title="Pagamenti" subtitle="Pagamenti degli abbonamenti e fatture dei lavori singoli. Lo stato In ritardo si aggiorna in automatico dopo la scadenza."
+      <PageHeader eyebrow="Amministrazione" title="Pagamenti" subtitle="Rate degli abbonamenti e fatture dei lavori: prima quelli in ritardo."
         actions={<>
           <AccountantExportDialog />
           <Button onClick={() => setInvoice(true)} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-invoice-button"><Plus className="mr-2 h-4 w-4" />Nuova fattura</Button>
@@ -192,14 +193,15 @@ export default function Payments() {
           <option value="">Tutti i clienti</option>
           {(clients || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </NativeSelect>
-        <Input type="month" value={f.period} onChange={set("period")} className="w-44 bg-white" data-testid="payments-period-filter" />
+        <MonthPicker id="payments-period" value={f.period} onChange={(v) => setF((s) => ({ ...s, period: v }))} allowEmpty testId="payments-period-filter" />
+        {f.period && <Button variant="ghost" size="sm" className="h-10 text-slate-500" onClick={() => setF((s) => ({ ...s, period: "" }))}>Tutti i mesi</Button>}
       </div>
       {!data?.length ? <EmptyState icon={Wallet} title="Nessun pagamento" text="Le rate degli abbonamenti vengono create automaticamente ogni mese." testId="payments-empty" /> : (
         <>
-        <PaymentSection title="Da saldare" payments={pending} onMarkPaid={handlePayment} onEdit={setEditing} act={act} />
+        <PaymentSection title="Da saldare" payments={pending} onMarkPaid={handlePayment} onEdit={setEditing} act={act} showPaidDate={false} />
         <details className="mt-6 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <summary className="cursor-pointer px-5 py-4 text-sm font-bold text-slate-700">Pagamenti Effettuati ({paid.length})</summary>
-          <div className="border-t border-slate-100 p-4"><PaymentTable data={paid} onMarkPaid={handlePayment} onEdit={setEditing} act={act} /></div>
+          <div className="border-t border-slate-100 p-4"><PaymentTable data={paid} onMarkPaid={handlePayment} onEdit={setEditing} act={act} showPaidDate /></div>
         </details>
         </>
       )}
@@ -210,21 +212,21 @@ export default function Payments() {
   );
 }
 
-function PaymentSection({ title, payments, onMarkPaid, onEdit, act }) {
+function PaymentSection({ title, payments, onMarkPaid, onEdit, act, showPaidDate }) {
   return <section>
     <h2 className="mb-3 text-lg font-bold text-slate-800">{title}</h2>
-    {!payments.length ? <p className="rounded-xl border border-dashed p-5 text-sm text-slate-500">Nessun pagamento da saldare.</p> : <PaymentTable data={payments} onMarkPaid={onMarkPaid} onEdit={onEdit} act={act} />}
+    {!payments.length ? <p className="rounded-xl border border-dashed p-5 text-sm text-slate-500">Nessun pagamento da saldare.</p> : <PaymentTable data={payments} onMarkPaid={onMarkPaid} onEdit={onEdit} act={act} showPaidDate={showPaidDate} />}
   </section>;
 }
 
-function PaymentTable({ data, onMarkPaid, onEdit, act }) {
+function PaymentTable({ data, onMarkPaid, onEdit, act, showPaidDate }) {
   return (
         <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <Table data-testid="payments-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Cliente</TableHead><TableHead>Descrizione</TableHead><TableHead>Scadenza</TableHead>
-                <TableHead className="text-right">Importo</TableHead><TableHead>Stato</TableHead><TableHead>Pagato il</TableHead><TableHead />
+                <TableHead className="text-right">Importo</TableHead><TableHead>Stato</TableHead>{showPaidDate && <TableHead>Pagato il</TableHead>}<TableHead><span className="sr-only">Azioni</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -235,11 +237,11 @@ function PaymentTable({ data, onMarkPaid, onEdit, act }) {
                   <TableCell className="font-num text-xs">{fmtDate(p.due_date)}</TableCell>
                   <TableCell className="font-num text-right font-bold">{eur(p.amount)}</TableCell>
                   <TableCell><Chip className={(PAYMENT_STATUS[p.status] || PAYMENT_STATUS.in_attesa).chip} testId={`payment-status-badge-${p.id}`}>{(PAYMENT_STATUS[p.status] || PAYMENT_STATUS.in_attesa).label}</Chip></TableCell>
-                  <TableCell className="font-num text-xs">{fmtDate(p.paid_date)}</TableCell>
+                  {showPaidDate && <TableCell className="font-num text-xs">{fmtDate(p.paid_date)}</TableCell>}
                   <TableCell className="whitespace-nowrap text-right">
                     {p.status !== "saldato" ? (
-                      <Button size="sm" variant="outline" className="h-8 border-emerald-200 text-emerald-700 hover:bg-emerald-50" onClick={() => onMarkPaid(p)} data-testid={`mark-paid-${p.id}`}>
-                        <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />Pagamento effettuato
+                      <Button size="sm" variant="outline" className="h-8 border-emerald-200 px-2.5 text-xs text-emerald-700 hover:bg-emerald-50" onClick={() => onMarkPaid(p)} title="Segna come incassato" data-testid={`mark-paid-${p.id}`}>
+                        <CheckCircle2 className="mr-1 h-3.5 w-3.5" />Incassato
                       </Button>
                     ) : (
                       <Button size="sm" variant="ghost" className="h-8 text-slate-500" onClick={() => act(() => api.post(`/payments/${p.id}/mark-unpaid`), "Pagamento annullato")} data-testid={`mark-unpaid-${p.id}`}>
