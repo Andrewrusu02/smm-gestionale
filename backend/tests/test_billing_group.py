@@ -49,3 +49,11 @@ def test_active_clients_same_rule_as_clients_page(client, admin_headers):
     assert clients == {"Con pacchetto": True, "Fermo": False, "Deve pagare": True, "Disattivato": False}
     assert client.get("/api/dashboard", headers=h).json()["kpi"]["clienti_attivi"] == 2
     assert idle and off
+
+
+def test_team_margin_excludes_subscription_work(client, admin_headers, admin):
+    _setup(client, admin_headers)  # 2 lavori in abbonamento (entrata 0, compenso 20) + 1 extra (150 / 20)
+    me = next(u for u in client.get("/api/users", headers=admin_headers).json() if u["id"] == admin.id)
+    assert me["month_jobs"] == 3 and me["month_cost"] == 60
+    assert me["month_subscription_jobs"] == 2
+    assert me["month_margin"] == 130  # solo il lavoro extra: 150 − 20

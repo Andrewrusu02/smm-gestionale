@@ -159,6 +159,11 @@ function MemberCard({ member, selected, isSelf, onSelect, onEdit, onRemove, peri
         <div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Costo</dt><dd className="font-num text-sm font-bold text-slate-800">{eur(member.month_cost)}</dd></div>
         <div><dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Margine</dt><dd className={`font-num text-sm font-bold ${member.month_margin < 0 ? "text-rose-600" : "text-slate-800"}`}>{eur(member.month_margin)}</dd></div>
       </dl>
+      {member.month_subscription_jobs > 0 && (
+        <p className="mt-2 text-center text-xs text-slate-500" data-testid={`team-sub-jobs-${member.id}`}>
+          Lavori in abbonamento: <span className="font-num font-semibold text-slate-700">{member.month_subscription_jobs}</span> <span className="text-slate-400">(esclusi dal margine)</span>
+        </p>
+      )}
       <p className="mt-2 text-center text-[11px] text-slate-400">
         {periodLabel(period, true)}{member.month_hours ? ` · ${member.month_hours} h` : ""}{member.hourly_rate ? ` · ${eur(member.hourly_rate)}/h` : ""}
         {member.last_log_date && ` · ultimo lavoro ${fmtDate(member.last_log_date)}`}
@@ -195,7 +200,7 @@ function CompensationTable({ logs, showMember, selectedIds, onToggleSelect, onTo
             <th className="px-2 py-2.5">Lavoro</th>
             <th className="hidden w-28 px-2 py-2.5 text-right md:table-cell">Entrata</th>
             <th className="w-28 px-2 py-2.5 text-right">Compenso</th>
-            <th className="w-[96px] px-2 py-2.5 xl:w-[140px]" />
+            <th className="w-[124px] px-2 py-2.5 xl:w-[172px]"><span className="sr-only">Azioni</span></th>
           </tr>
         </thead>
         <tbody>
@@ -228,13 +233,13 @@ function CompensationTable({ logs, showMember, selectedIds, onToggleSelect, onTo
                         {zero && <Chip className="border-amber-200 bg-amber-50 text-amber-700">Compenso da inserire</Chip>}
                       </p>
                     </td>
-                    <td className="hidden px-2 py-3 text-right font-num text-slate-600 md:table-cell">{eur(log.client_revenue)}</td>
-                    <td className={`px-2 py-3 text-right font-num font-bold ${log.team_paid ? "text-slate-400" : zero ? "text-amber-600" : "text-slate-900"}`}>{eur(log.worker_payout)}</td>
+                    <td className="hidden whitespace-nowrap px-2 py-3 text-right font-num text-slate-600 md:table-cell">{eur(log.client_revenue)}</td>
+                    <td className={`whitespace-nowrap px-2 py-3 text-right font-num font-bold ${log.team_paid ? "text-slate-400" : zero ? "text-amber-600" : "text-slate-900"}`}>{eur(log.worker_payout)}</td>
                     <td className="px-2 py-2">
-                      <div className="flex items-center justify-end gap-0.5">
+                      <div className="flex flex-nowrap items-center justify-end gap-0.5">
                         <Button
                           size="sm" variant="ghost" disabled={busyId === log.id}
-                          className={`h-8 px-2 text-xs ${log.team_paid ? "text-slate-500" : "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"}`}
+                          className={`h-8 shrink-0 px-2 text-xs ${log.team_paid ? "text-slate-500" : "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"}`}
                           onClick={() => onTogglePaid(log)} title={log.team_paid ? "Annulla saldo" : "Segna come saldato"}
                           data-testid={`toggle-team-paid-${log.id}`}
                         >
@@ -344,7 +349,9 @@ export default function Team() {
     pending: t.pending + (m.pending_payout || 0), pendingCount: t.pendingCount + (m.pending_count || 0),
     cost: t.cost + (m.month_cost || 0), revenue: t.revenue + (m.month_revenue || 0), jobs: t.jobs + (m.month_jobs || 0),
     zero: t.zero + (m.zero_payout_count || 0),
-  }), { pending: 0, pendingCount: 0, cost: 0, revenue: 0, jobs: 0, zero: 0 });
+    margin: t.margin + (m.month_margin || 0), extraRevenue: t.extraRevenue + (m.month_extra_revenue || 0),
+    subJobs: t.subJobs + (m.month_subscription_jobs || 0),
+  }), { pending: 0, pendingCount: 0, cost: 0, revenue: 0, jobs: 0, zero: 0, margin: 0, extraRevenue: 0, subJobs: 0 });
   const owing = team.filter((m) => m.pending_payout > 0).length;
   const selectedMember = team.find((m) => String(m.id) === selectedUser);
 
@@ -371,7 +378,7 @@ export default function Team() {
         <StatCard label="Da saldare al team" value={eur(totals.pending)} hint={`${totals.pendingCount} lavori aperti · ${owing} collaborator${owing === 1 ? "e" : "i"}`} icon={Wallet} tone={totals.pending ? "amber" : "slate"} testId="team-kpi-pending" />
         <StatCard label={`Costo team · ${periodLabel(period)}`} value={eur(totals.cost)} hint={`${totals.jobs} lavori registrati nel mese`} icon={CalendarClock} tone="rose" testId="team-kpi-cost" className="rise-1" />
         <StatCard label="Entrate generate" value={eur(totals.revenue)} hint="Valore fatturato dei lavori del mese" icon={TrendingUp} tone="emerald" testId="team-kpi-revenue" className="rise-2" />
-        <StatCard label="Margine sui lavori" value={eur(totals.revenue - totals.cost)} hint={totals.revenue ? `${Math.round(((totals.revenue - totals.cost) / totals.revenue) * 100)}% delle entrate` : "Entrate − compensi"} icon={PiggyBank} tone="indigo" testId="team-kpi-margin" className="rise-3" />
+        <StatCard label="Margine sui lavori extra" value={eur(totals.margin)} hint={`${totals.extraRevenue ? `${Math.round((totals.margin / totals.extraRevenue) * 100)}% delle entrate extra · ` : ""}lavori in abbonamento: ${totals.subJobs}`} icon={PiggyBank} tone="indigo" testId="team-kpi-margin" className="rise-3" />
       </div>
 
       {totals.zero > 0 && (

@@ -10,6 +10,7 @@ from models import LoginAttempt, Task, User, UserAbsence, WorkLog, utcnow
 from security import create_token, get_current_user, hash_password, require_admin, verify_password
 from avatars import avatar_url, remove_avatar_file, resolve_avatar, save_avatar
 from trash import include_deleted
+from services import is_subscription_work
 
 router = APIRouter()
 MAX_ATTEMPTS, LOCK_MINUTES = 5, 15
@@ -170,6 +171,7 @@ def list_users(year: Optional[int] = None, month: Optional[int] = None,
     stats = {}
     for w in db.query(WorkLog).all():
         s = stats.setdefault(w.user_id, dict(month_hours=0.0, month_cost=0.0, month_revenue=0.0, month_jobs=0,
+                                              month_extra_revenue=0.0, month_extra_cost=0.0, month_subscription_jobs=0,
                                               pending_payout=0.0, pending_count=0, paid_total=0.0,
                                               zero_payout_count=0, last_log_date=None))
         payout = w.worker_expense or 0
@@ -178,6 +180,12 @@ def list_users(year: Optional[int] = None, month: Optional[int] = None,
             s["month_cost"] += payout
             s["month_revenue"] += w.revenue_amount or 0
             s["month_jobs"] += 1
+            # Il margine conta solo i lavori extra: quelli in abbonamento hanno entrata 0 per costruzione.
+            if is_subscription_work(w):
+                s["month_subscription_jobs"] += 1
+            else:
+                s["month_extra_revenue"] += w.revenue_amount or 0
+                s["month_extra_cost"] += payout
         if w.team_paid:
             s["paid_total"] += payout
         else:
@@ -199,7 +207,10 @@ def list_users(year: Optional[int] = None, month: Optional[int] = None,
             month_hours=round(s.get("month_hours", 0), 2),
             month_cost=round(s.get("month_cost", 0), 2),
             month_revenue=round(s.get("month_revenue", 0), 2),
-            month_margin=round(s.get("month_revenue", 0) - s.get("month_cost", 0), 2),
+            month_margin=round(s.get("month_extra_revenue", 0) - s.get("month_extra_cost", 0), 2),
+            month_extra_revenue=round(s.get("month_extra_revenue", 0), 2),
+            month_extra_cost=round(s.get("month_extra_cost", 0), 2),
+            month_subscription_jobs=s.get("month_subscription_jobs", 0),
             month_jobs=s.get("month_jobs", 0),
             month_completed=done.get(u.id, 0),
             pending_payout=round(s.get("pending_payout", 0), 2),
