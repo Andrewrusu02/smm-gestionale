@@ -13,6 +13,7 @@ from trash import soft_delete
 from models import SubscriptionHistory
 from services import (PACKAGES, SUBSCRIPTION_EVENTS, client_usage, create_cycle_payment, credit_check,
                       ensure_subscription_payment, package_for, record_subscription_event, refresh_payment_statuses, task_dict,
+                      is_active_client,
                       track_subscription_change)
 
 router = APIRouter()
@@ -73,6 +74,7 @@ def client_out(db, c: Client):
     d["work_revenue_total"] = round(sum(p.amount for p in work_payments), 2)
     d["work_revenue_paid"] = round(sum(p.amount for p in work_payments if p.status == "saldato"), 2)
     d["work_revenue_balance"] = round(d["work_revenue_total"] - d["work_revenue_paid"], 2)
+    d["is_active"] = is_active_client(c)
     return d
 
 

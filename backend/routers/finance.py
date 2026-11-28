@@ -15,7 +15,7 @@ from security import get_current_user, require_admin
 from trash import soft_delete
 from services import (PACKAGE_KEYS, PACKAGES, client_usage, month_bounds, package_for, period_of,
                       refresh_payment_statuses, shift_period, worklog_cost, billing_group,
-                      is_subscription_work)
+                      is_active_client, is_subscription_work)
 
 router = APIRouter()
 
@@ -522,7 +522,7 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
             "spese_generali_mese": cur["spese_generali"], "utile_reale_mese": cur["utile_reale"],
             "incassato_mese": cur["incassato"], "mrr": mrr,
             "periodo_selezionato": current,
-            "clienti_attivi": len(active), "abbonamenti_attivi": sum(d["value"] for d in dist),
+            "clienti_attivi": sum(1 for c in active if is_active_client(c)), "abbonamenti_attivi": sum(d["value"] for d in dist),
             "ritardi_count": len(overdue), "ritardi_importo": round(sum(p.amount for p in overdue), 2),
             "task_aperti": db.query(Task).filter(Task.status != "completato").count(),
             "task_non_assegnati": db.query(Task).filter(Task.status != "completato", Task.assignee_id.is_(None)).count(),

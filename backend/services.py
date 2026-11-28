@@ -190,6 +190,21 @@ def credit_check(db, client: Client, content_type: str, exclude_post_id=None):
     return {"limit": limit, "used": used, "remaining": limit - used}
 
 
+def client_balance(client: Client) -> float:
+    """Importo ancora da incassare dal cliente (tutti i pagamenti non saldati)."""
+    return round(sum(p.amount or 0 for p in client.payments if p.status != "saldato"), 2)
+
+
+def is_active_client(client: Client) -> bool:
+    """Regola unica di "cliente attivo" (pagina Clienti, dashboard, report).
+
+    Attivo = non disattivato e con un abbonamento, task aperti o importi da incassare.
+    """
+    if not client.active:
+        return False
+    return bool(package_for(client)) or any(t.status != "completato" for t in client.tasks)         or client_balance(client) != 0
+
+
 def is_subscription_task(task) -> bool:
     """Un lavoro è "in abbonamento" se incluso nel pacchetto o collegato a un contenuto del calendario."""
     return bool(task and (task.subscription_included or task.post_id))

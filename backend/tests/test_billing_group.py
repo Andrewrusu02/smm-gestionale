@@ -36,3 +36,16 @@ def test_billing_group_and_counts(client, admin_headers):
     cur = dash["series"][-1]
     assert (cur["n_lavori_abbonamento"], cur["n_lavori_singoli"]) == (2, 1)
     assert cur["lavori_singoli"] == 150
+
+
+def test_active_clients_same_rule_as_clients_page(client, admin_headers):
+    h = admin_headers
+    client.post("/api/clients", headers=h, json={"name": "Con pacchetto", "package": "silver"})
+    idle = client.post("/api/clients", headers=h, json={"name": "Fermo"}).json()
+    owing = client.post("/api/clients", headers=h, json={"name": "Deve pagare"}).json()
+    client.post("/api/payments", headers=h, json={"client_id": owing["id"], "amount": 80, "due_date": date.today().isoformat()})
+    off = client.post("/api/clients", headers=h, json={"name": "Disattivato", "package": "standard", "active": False}).json()
+    clients = {c["name"]: c["is_active"] for c in client.get("/api/clients", headers=h).json()}
+    assert clients == {"Con pacchetto": True, "Fermo": False, "Deve pagare": True, "Disattivato": False}
+    assert client.get("/api/dashboard", headers=h).json()["kpi"]["clienti_attivi"] == 2
+    assert idle and off

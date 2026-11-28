@@ -56,9 +56,8 @@ export default function Clients() {
 
   const filtered = useMemo(() => (data || []).filter((c) =>
     (tab === "tutti" || (tab === "abbonamento" && c.package)) && c.name.toLowerCase().includes(q.toLowerCase())), [data, tab, q]);
-  // Attivo = cliente non disattivato con un abbonamento, lavori aperti o soldi da incassare.
-  // Prima bastava aver saldato tutto per finire tra i "non attivi", anche con un abbonamento in corso.
-  const isActive = (c) => c.active && (Boolean(c.package) || c.open_tasks > 0 || (Number(c.balance) || 0) !== 0);
+  // Regola unica calcolata dal backend (services.is_active_client), uguale a quella della dashboard.
+  const isActive = (c) => Boolean(c.is_active);
   const activeClients = filtered.filter(isActive);
   const inactiveClients = filtered.filter((c) => !isActive(c));
   const renderCards = (items) => (

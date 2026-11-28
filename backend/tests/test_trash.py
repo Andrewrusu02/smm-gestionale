@@ -90,12 +90,13 @@ def test_deleting_client_hides_linked_items_and_restores_them_together(client, a
         "title": "Extra", "client_id": c["id"], "category_service": "altro", "price_charged_to_client": 90}).json()
     late = _payment(client, admin_headers, c["id"], 70, days=-5)
     k = _dash(client, admin_headers)["kpi"]
-    assert k["clienti_attivi"] == 2 and k["task_aperti"] == 1 and k["mrr"] == 300
+    # "Altro" non ha abbonamento, task aperti né importi da incassare: non è un cliente attivo.
+    assert k["clienti_attivi"] == 1 and k["task_aperti"] == 1 and k["mrr"] == 300
 
     assert client.delete(f"/api/clients/{c['id']}", headers=admin_headers).status_code == 200
 
     k = _dash(client, admin_headers)["kpi"]
-    assert k["clienti_attivi"] == 1 and k["task_aperti"] == 0 and k["mrr"] == 0 and k["ritardi_count"] == 0
+    assert k["clienti_attivi"] == 0 and k["task_aperti"] == 0 and k["mrr"] == 0 and k["ritardi_count"] == 0
     assert [x["id"] for x in client.get("/api/clients", headers=admin_headers).json()] == [other["id"]]
     assert client.get(f"/api/clients/{c['id']}", headers=admin_headers).status_code == 404
     assert client.get("/api/tasks", headers=admin_headers).json() == []
@@ -109,7 +110,7 @@ def test_deleting_client_hides_linked_items_and_restores_them_together(client, a
     assert client.get(f"/api/clients/{c['id']}", headers=admin_headers).status_code == 200
     assert [t["id"] for t in client.get("/api/tasks", headers=admin_headers).json()] == [task["id"]]
     assert any(p["id"] == late["id"] for p in client.get("/api/payments", headers=admin_headers).json())
-    assert _dash(client, admin_headers)["kpi"]["clienti_attivi"] == 2
+    assert _dash(client, admin_headers)["kpi"]["clienti_attivi"] == 1
 
 
 def test_restore_of_child_blocked_while_client_in_trash(client, admin_headers):
