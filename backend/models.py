@@ -61,6 +61,7 @@ class Client(SoftDelete, Base):
     active = Column(Boolean, default=True)
     cycle_number = Column(Integer, default=1)
     cycle_started_at = Column(DateTime, default=utcnow)
+    color = Column(String(7))  # colore nel calendario (#rrggbb); vuoto = automatico
     created_at = Column(DateTime, default=utcnow)
 
     posts = relationship("Post", back_populates="client", cascade="all, delete-orphan")

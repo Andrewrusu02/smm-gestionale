@@ -100,3 +100,18 @@ def test_client_table_columns(client, admin_headers):
     assert row["overdue_amount"] == 0
     # Standard: 4 reel + 2 sessioni + 4 caroselli + 5 grafiche = 15, usati 1 reel e 1 grafica.
     assert row["credits_remaining"] == 13
+
+
+def test_client_color_auto_and_editable(client, admin_headers):
+    h = admin_headers
+    c = client.post("/api/clients", headers=h, json={"name": "Colorato"}).json()
+    assert c["color"] is None and c["display_color"].startswith("#")
+    assert client.put(f"/api/clients/{c['id']}", headers=h, json={"name": "Colorato", "color": "#12ab34"}).json()["display_color"] == "#12ab34"
+    # Un PUT senza colore non lo azzera.
+    assert client.put(f"/api/clients/{c['id']}", headers=h, json={"name": "Colorato 2"}).json()["color"] == "#12ab34"
+    assert client.put(f"/api/clients/{c['id']}", headers=h, json={"name": "X", "color": "rosso"}).status_code == 422
+    basic = next(x for x in client.get("/api/clients/basic", headers=h).json() if x["id"] == c["id"])
+    assert basic["color"] == "#12ab34"
+    post = client.post("/api/posts", headers=h, json={"client_id": c["id"], "title": "P", "content_type": "post",
+                                                      "scheduled_at": f"{date.today().isoformat()}T09:00:00"}).json()
+    assert post["client_color"] == "#12ab34"

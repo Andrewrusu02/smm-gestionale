@@ -12,7 +12,7 @@ from avatars import avatar_url
 from trash import soft_delete
 from absences import task_availability_warning
 from services import (CREDITS_EXHAUSTED_MSG, apply_task_status, credit_check, final_price, normalize_hashtags,
-                      sync_task_for_post, task_credit_check, task_dict)
+                      sync_task_for_post, task_credit_check, task_dict, client_color)
 
 router = APIRouter()
 ContentType = Literal["reel", "storia", "carosello", "grafica", "post", "sessione"]
@@ -87,6 +87,7 @@ class TaskPatch(BaseModel):
 def post_out(p: Post):
     d = p.to_dict()
     d["client_name"] = p.client.name if p.client else None
+    d["client_color"] = client_color(p.client)
     t = p.task
     d["task_id"] = t.id if t else None
     d["task_status"] = t.status if t else None
@@ -98,6 +99,7 @@ def post_out(p: Post):
 def task_out(t: Task):
     d = task_dict(t)
     d["client_name"] = t.client.name if t.client else None
+    d["client_color"] = client_color(t.client)
     d["assignee_name"] = t.assignee.name if t.assignee else None
     d["assignee_avatar_url"] = avatar_url(t.assignee) if t.assignee else None
     d["post_scheduled_at"] = t.post.scheduled_at.isoformat() if t.post else None

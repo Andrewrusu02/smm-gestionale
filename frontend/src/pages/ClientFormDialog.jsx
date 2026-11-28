@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 const EMPTY = {
   name: "", package: null, contact_name: "", email: "", phone: "", vat_number: "",
   notes: "", billing_day: 5,
-  start_date: "", active: true, invoice_due_date: "", lead_id: null,
+  start_date: "", active: true, invoice_due_date: "", lead_id: null, color: "",
   custom_price: "", custom_reel: "", custom_sessione: "", custom_carosello: "", custom_grafica: "", custom_storia: "",
 };
 
@@ -66,6 +66,7 @@ export default function ClientFormDialog({ open, onOpenChange, client, prefill, 
       start_date: form.start_date || null,
       invoice_due_date: form.invoice_due_date || null,
       lead_id: form.lead_id || null,
+      color: form.color || null,
       ...Object.fromEntries(["custom_price", ...CUSTOM.map(([k]) => k)].map((k) => [k, num(form[k])])),
     };
     try {
@@ -93,6 +94,13 @@ export default function ClientFormDialog({ open, onOpenChange, client, prefill, 
             <Field label="Email"><Input type="email" value={form.email} onChange={set("email")} data-testid="client-email-input" /></Field>
             <Field label="Telefono"><Input value={form.phone} onChange={set("phone")} data-testid="client-phone-input" /></Field>
             <Field label="P. IVA / C.F."><Input value={form.vat_number} onChange={set("vat_number")} data-testid="client-vat-input" /></Field>
+            <Field label="Colore nel calendario" hint={form.color ? "Scelto a mano" : "Assegnato in automatico"}>
+              <div className="flex items-center gap-2">
+                <input type="color" value={form.color || client?.display_color || "#6366f1"} onChange={set("color")}
+                  className="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" aria-label="Colore del cliente" data-testid="client-color-input" />
+                {form.color && <Button type="button" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, color: "" }))} data-testid="client-color-reset">Automatico</Button>}
+              </div>
+            </Field>
           </div>
           <div className="space-y-4">
             <Field label="Abbonamento (facoltativo)">

@@ -190,6 +190,18 @@ def credit_check(db, client: Client, content_type: str, exclude_post_id=None):
     return {"limit": limit, "used": used, "remaining": limit - used}
 
 
+# Colori del calendario: tonalità medie leggibili sia col tema chiaro sia con quello scuro.
+CLIENT_COLORS = ["#6366F1", "#10B981", "#F43F5E", "#F59E0B", "#0EA5E9", "#8B5CF6",
+                 "#14B8A6", "#EC4899", "#84CC16", "#F97316", "#3B82F6", "#A855F7"]
+
+
+def client_color(client) -> str | None:
+    """Colore scelto nella scheda cliente oppure, se vuoto, uno fisso ricavato dall'id."""
+    if not client:
+        return None
+    return client.color or CLIENT_COLORS[(client.id or 0) % len(CLIENT_COLORS)]
+
+
 def client_balance(client: Client) -> float:
     """Importo ancora da incassare dal cliente (tutti i pagamenti non saldati)."""
     return round(sum(p.amount or 0 for p in client.payments if p.status != "saldato"), 2)

@@ -13,7 +13,7 @@ from trash import soft_delete
 from models import SubscriptionHistory
 from services import (PACKAGES, SUBSCRIPTION_EVENTS, client_usage, create_cycle_payment, credit_check,
                       ensure_subscription_payment, package_for, record_subscription_event, refresh_payment_statuses, task_dict,
-                      is_active_client,
+                      is_active_client, client_color,
                       track_subscription_change)
 
 router = APIRouter()
@@ -41,6 +41,7 @@ class ClientIn(BaseModel):
     active: bool = True
     invoice_due_date: Optional[date] = None
     lead_id: Optional[int] = None
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 CUSTOM_FIELDS = ("custom_price", "custom_reel", "custom_sessione", "custom_carosello", "custom_grafica", "custom_storia")
@@ -75,6 +76,7 @@ def client_out(db, c: Client):
     d["work_revenue_paid"] = round(sum(p.amount for p in work_payments if p.status == "saldato"), 2)
     d["work_revenue_balance"] = round(d["work_revenue_total"] - d["work_revenue_paid"], 2)
     d["is_active"] = is_active_client(c)
+    d["display_color"] = client_color(c)
     # Colonne della vista tabella della pagina Clienti.
     d["credits_remaining"] = sum(u["remaining"] for u in d["usage"]) if d["usage"] else None
     d["overdue_amount"] = round(sum(p.amount for p in c.payments if p.status == "in_ritardo"), 2)
@@ -96,7 +98,7 @@ def list_clients(_: User = Depends(require_admin), db: Session = Depends(get_db)
 
 @router.get("/clients/basic")
 def clients_basic(_: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [{"id": c.id, "name": c.name, "package": c.package,
+    return [{"id": c.id, "name": c.name, "package": c.package, "color": client_color(c),
              "active_subscription": bool(package_for(c)), "usage": client_usage(db, c)}
             for c in db.query(Client).filter(Client.active.is_(True)).order_by(Client.name)]
 
@@ -200,6 +202,8 @@ def update_client(client_id: int, body: ClientIn, user: User = Depends(require_a
         raise HTTPException(status_code=404, detail="Cliente non trovato")
     _validate(body)
     data = body.model_dump(exclude=EXTRA_FIELDS)
+    if "color" not in body.model_fields_set:
+        data.pop("color")  # i client che non inviano il colore non lo azzerano
     _clean_package(data)
     old_package, old_price = c.package, (package_for(c) or {}).get("price")
     for k, v in data.items():

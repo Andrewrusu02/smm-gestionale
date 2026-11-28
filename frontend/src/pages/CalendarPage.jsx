@@ -3,7 +3,7 @@ import {
   addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek,
 } from "date-fns";
 import { it } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw, Users } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Plus, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Chip, NativeSelect, PageHeader } from "@/components/common";
@@ -11,25 +11,32 @@ import PostFormDialog from "@/pages/PostFormDialog";
 import LeadFormDialog from "@/pages/LeadFormDialog";
 import { useAuth } from "@/context/AuthContext";
 import { api, errMsg, qs, useApi } from "@/lib/api";
-import { CATEGORIES, categoryOf, CONTENT_TYPES, fmtTime, MEETING_STYLE, parseDate } from "@/lib/constants";
+import { CATEGORIES, categoryOf, CONTENT_TYPES, fmtDate, fmtTime, MEETING_STYLE, parseDate } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useUrlParam } from "@/lib/useUrlParam";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 
 function PostPill({ p, onClick, full, draggable, moving }) {
-  const t = CATEGORIES[categoryOf(p.content_type)];
   const ct = CONTENT_TYPES[p.content_type];
+  const delivered = p.status === "consegnato";
+  const color = p.client_color || "#6366F1";
+  const tip = [p.client_name, `${ct.label}${p.content_type === "sessione" ? "" : ""}`, p.title, `${fmtDate(p.scheduled_at)} ${fmtTime(p.scheduled_at)}`,
+    delivered ? "Consegnato" : null, p.assignee_name ? `Assegnato a ${p.assignee_name}` : null, draggable ? "Trascina su un altro giorno per spostarlo" : null]
+    .filter(Boolean).join(" · ");
   return (
-    <button onClick={(e) => { e.stopPropagation(); onClick(p); }} data-testid={`calendar-post-${p.id}`} data-category={categoryOf(p.content_type)}
+    <button onClick={(e) => { e.stopPropagation(); onClick(p); }} data-testid={`calendar-post-${p.id}`} data-category={categoryOf(p.content_type)} data-delivered={delivered || undefined}
       draggable={draggable}
       onDragStart={(e) => { e.dataTransfer.setData("application/x-smm-post", String(p.id)); e.dataTransfer.effectAllowed = "move"; }}
-      title={draggable ? "Trascina su un altro giorno per spostarlo" : undefined}
-      className={cn("flex w-full items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-transform hover:scale-[1.02]", t.chip, p.status === "consegnato" && "opacity-60 line-through", draggable && "cursor-grab active:cursor-grabbing", moving && "animate-pulse")}>
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", t.dot)} />
+      title={tip}
+      style={{ borderLeftColor: color, backgroundColor: `${color}1f` }}
+      className={cn("flex w-full items-center gap-1.5 truncate rounded-md border border-l-[3px] border-slate-200 px-1.5 py-1 text-left text-[11px] font-medium text-slate-800 transition-transform hover:scale-[1.02]", draggable && "cursor-grab active:cursor-grabbing", moving && "animate-pulse")}>
+      {delivered
+        ? <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-label="Consegnato" />
+        : <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="font-num shrink-0">{fmtTime(p.scheduled_at)}</span>
       {p.content_type !== "sessione" && <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider opacity-70">{ct.label}</span>}
-      {p.content_type === "sessione" && <span className="shrink-0 rounded bg-emerald-200/70 px-1 text-[9px] font-bold uppercase tracking-wider">Riprese</span>}
+      {p.content_type === "sessione" && <span className="shrink-0 rounded bg-emerald-200/70 px-1 text-[9px] font-bold uppercase tracking-wider text-emerald-800">Riprese</span>}
       <span className="truncate">{full ? `${p.client_name} · ${p.title}` : p.client_name}</span>
     </button>
   );
@@ -51,6 +58,7 @@ function AbsencePill({ a, full }) {
 function MeetingPill({ m, onClick, full }) {
   return (
     <button onClick={(e) => { e.stopPropagation(); onClick(m); }} data-testid={`calendar-meeting-${m.id}`}
+      title={[m.name, m.contact_name, `${fmtDate(m.meeting_at)} ${fmtTime(m.meeting_at)}`, m.location].filter(Boolean).join(" · ")}
       className={cn("flex w-full items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-transform hover:scale-[1.02]", MEETING_STYLE.chip)}>
       <Users className="h-3 w-3 shrink-0" />
       <span className="font-num shrink-0">{fmtTime(m.meeting_at)}</span>
@@ -63,8 +71,10 @@ function MeetingPill({ m, onClick, full }) {
 function TaskPill({ task, full }) {
   const value = task.start_date || task.due_date;
   const title = task.title || task.name || task.category_service || "Attività";
-  return <div className="flex w-full items-center gap-1 truncate rounded-md border border-amber-200 bg-amber-50 px-1.5 py-1 text-[11px] text-amber-800" data-testid={`calendar-task-${task.id}`}>
-    <span className="font-num shrink-0">{value?.slice(5)}</span><span className="truncate">{full ? `${task.client_name ? `${task.client_name} · ` : ""}${title}` : title}</span>
+  const tip = [task.client_name, title, value ? fmtDate(value) : null, task.assignee_name ? `Assegnato a ${task.assignee_name}` : null].filter(Boolean).join(" · ");
+  return <div title={tip} style={task.client_color ? { borderLeftColor: task.client_color } : undefined}
+    className="flex w-full items-center gap-1 truncate rounded-md border border-l-[3px] border-amber-200 bg-amber-50 px-1.5 py-1 text-[11px] text-amber-800" data-testid={`calendar-task-${task.id}`}>
+    <span className="font-num shrink-0">{value ? fmtDate(value).slice(0, 5) : ""}</span><span className="truncate">{full ? `${task.client_name ? `${task.client_name} · ` : ""}${title}` : title}</span>
   </div>;
 }
 
@@ -100,7 +110,7 @@ export default function CalendarPage() {
   useUrlParam("date", (v) => { const d = parseDate(v); if (!Number.isNaN(d.getTime())) setCursor(d); });
   const [view, setView] = useState("month");
   const [clientId, setClientId] = useState("");
-  const [cats, setCats] = useState([]);
+  const [hiddenCats, setHiddenCats] = useState([]);
   const [typeSel, setTypeSel] = useState("");
   const [dialog, setDialog] = useState({ open: false, post: null, date: null });
   const [leadDialog, setLeadDialog] = useState({ open: false, lead: null, date: null });
@@ -110,7 +120,7 @@ export default function CalendarPage() {
     ? { start: startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 }), end: endOfWeek(endOfMonth(cursor), { weekStartsOn: 1 }) }
     : { start: startOfWeek(cursor, { weekStartsOn: 1 }), end: endOfWeek(cursor, { weekStartsOn: 1 }) }, [cursor, view]);
   const days = eachDayOfInterval(range);
-  const showCat = (k) => cats.length === 0 || cats.includes(k);
+  const showCat = (k) => !hiddenCats.includes(k);
   const showMeetings = isAdmin && !clientId && showCat("meeting");
   const startISO = format(range.start, "yyyy-MM-dd");
   const endISO = format(range.end, "yyyy-MM-dd");
@@ -136,7 +146,7 @@ export default function CalendarPage() {
   ].sort((a, b) => a.at.localeCompare(b.at));
   const openMeeting = (m) => setLeadDialog({ open: true, lead: m, date: null });
   const move = (dir) => setCursor((c) => (view === "month" ? addMonths(c, dir) : addWeeks(c, dir)));
-  const toggleCat = (k) => setCats((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k]));
+  const toggleCat = (k) => setHiddenCats((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k]));
   const openNew = (d) => isAdmin && setDialog({ open: true, post: null, date: d });
   const openPost = (p) => setDialog({ open: true, post: p, date: null });
   const [dropDay, setDropDay] = useState(null);
@@ -172,7 +182,7 @@ export default function CalendarPage() {
 
   return (
     <div data-testid="calendar-page">
-      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti programmati per tutti i clienti. Ogni contenuto genera automaticamente il relativo task nella To-Do list."
+      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti di tutti i clienti, un colore per cliente: ogni contenuto crea il suo lavoro in bacheca."
         actions={<>
           {isAdmin && <GoogleBadge />}
           {isAdmin && <Button variant="outline" onClick={() => setLeadDialog({ open: true, lead: null, date: format(new Date(), "yyyy-MM-dd") })} data-testid="add-meeting-button"><Users className="mr-2 h-4 w-4" />Nuovo meeting</Button>}
@@ -199,17 +209,22 @@ export default function CalendarPage() {
         </div>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {Object.entries(CATEGORIES).filter(([k]) => isAdmin || k !== "meeting").map(([k, t]) => (
-          <button key={k} onClick={() => toggleCat(k)} data-testid={`calendar-category-filter-${k}`}
-            className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", cats.includes(k) ? t.chip : "border-slate-200 bg-white text-slate-600 hover:border-slate-300")}>
-            <span className={cn("h-2.5 w-2.5 rounded-full", t.dot, cats.includes(k) && k === "meeting" && "bg-white")} />{t.label}
-          </button>
-        ))}
+        {Object.entries(CATEGORIES).filter(([k]) => isAdmin || k !== "meeting").map(([k, t]) => {
+          const on = showCat(k);
+          return (
+            <button key={k} type="button" onClick={() => toggleCat(k)} aria-pressed={on} data-testid={`calendar-category-filter-${k}`}
+              title={on ? "Clic per nascondere" : "Clic per mostrare"}
+              className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold shadow-sm transition-colors",
+                on ? "border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700" : "border-slate-200 bg-white text-slate-400 line-through decoration-slate-300 hover:text-slate-600")}>
+              {on ? <Check className="h-3.5 w-3.5" /> : <span className={cn("h-2.5 w-2.5 rounded-full opacity-50", t.dot)} />}{t.label}
+            </button>
+          );
+        })}
         <NativeSelect value={typeSel} onChange={(e) => setTypeSel(e.target.value)} className="h-8 w-52 text-xs" data-testid="calendar-type-select">
           <option value="">Tutte le tipologie</option>
           {Object.entries(CONTENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </NativeSelect>
-        {(cats.length > 0 || typeSel) && <button onClick={() => { setCats([]); setTypeSel(""); }} className="text-xs font-semibold text-indigo-600" data-testid="calendar-clear-types">Azzera filtri</button>}
+        {(hiddenCats.length > 0 || typeSel) && <button onClick={() => { setHiddenCats([]); setTypeSel(""); }} className="text-xs font-semibold text-indigo-600" data-testid="calendar-clear-types">Azzera filtri</button>}
       </div>
       <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="grid min-w-[760px] grid-cols-7 border-b border-slate-100 bg-slate-50/60">
