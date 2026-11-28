@@ -101,7 +101,7 @@ export default function Tasks() {
 
   return (
     <div data-testid="tasks-page">
-      <PageHeader eyebrow="Hub operativo" title="WORK TO DO" subtitle="Gestisci lavori e attività in un unico flusso. Il prezzo è sempre l'entrata pattuita col cliente; il compenso si registra solo alla chiusura."
+      <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Gestisci lavori e attività in un unico flusso. Il prezzo è sempre l'entrata pattuita col cliente; il compenso si registra solo alla chiusura."
         actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro / attività</Button>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative md:w-72">

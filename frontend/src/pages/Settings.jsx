@@ -123,7 +123,7 @@ function ProfileTab() {
           {theme === "auto" && <p className="mt-2 text-xs text-slate-500">Segue l'impostazione chiaro/scuro del dispositivo.</p>}
         </div>
         <Field label="Pagina iniziale" hint="La pagina che si apre dopo l'accesso.">
-          <NativeSelect value={user.home_page || "/"} disabled={busy === "prefs"}
+          <NativeSelect value={user.home_page === "/task" ? "/bacheca" : user.home_page || "/"} disabled={busy === "prefs"}
             onChange={(e) => savePrefs({ home_page: e.target.value }, "Pagina iniziale aggiornata")} data-testid="home-page-select">
             {homeOptions.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
           </NativeSelect>

@@ -1,6 +1,6 @@
 import "@/App.css";
 import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, HOME_REDIRECT_KEY, useAuth } from "@/context/AuthContext";
@@ -49,6 +49,12 @@ function Home() {
   return isAdmin ? <Dashboard /> : <EmployeeHome />;
 }
 
+// Vecchi indirizzi (es. /task?q=...) portano alla nuova pagina mantenendo i parametri.
+function Redirect({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 function LoginRoute() {
   const { user } = useAuth();
   if (user) return <Navigate to="/" replace />;
@@ -65,9 +71,10 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="calendario" element={<CalendarPage />} />
             <Route path="sessioni/:id" element={<ShotList />} />
-            <Route path="task" element={<Tasks />} />
+            <Route path="bacheca" element={<Tasks />} />
+            <Route path="task" element={<Redirect to="/bacheca" />} />
             <Route path="script-idee" element={<VideoScripts />} />
-            <Route path="log" element={<Navigate to="/task" replace />} />
+            <Route path="log" element={<Redirect to="/bacheca" />} />
             <Route path="resoconti" element={<Protected admin><Reports /></Protected>} />
             <Route path="impostazioni" element={<Settings />} />
             <Route path="clienti" element={<Protected admin><Clients /></Protected>} />

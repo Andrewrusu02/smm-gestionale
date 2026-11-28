@@ -593,11 +593,11 @@ def notifications(user: User = Depends(get_current_user), db: Session = Depends(
     for t in db.query(Task).filter(Task.assignee_id == user.id, Task.status != "completato",
                                    Task.due_date.isnot(None), Task.due_date <= today + timedelta(days=1)).limit(10):
         late = t.due_date < today
-        items.append({"id": f"task-{t.id}", "severity": "high" if late else "medium", "link": "/task",
+        items.append({"id": f"task-{t.id}", "severity": "high" if late else "medium", "link": "/bacheca",
                       "title": "Task scaduto" if late else "Task in scadenza",
                       "message": f"{t.title} — {t.due_date.strftime('%d/%m/%Y')}"})
     unassigned = db.query(Task).filter(Task.assignee_id.is_(None), Task.status != "completato").count()
     if unassigned:
-        items.append({"id": "unassigned", "severity": "low", "link": "/task",
+        items.append({"id": "unassigned", "severity": "low", "link": "/bacheca",
                       "title": "Task da prendere in carico", "message": f"{unassigned} task senza assegnatario"})
     return items

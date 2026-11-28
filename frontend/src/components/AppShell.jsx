@@ -10,33 +10,45 @@ import NotificationsBell from "@/components/NotificationsBell";
 import GlobalSearch from "@/components/GlobalSearch";
 import { cn } from "@/lib/utils";
 
-export const ADMIN_NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
-  { to: "/clienti", label: "Clienti", icon: Users, id: "clienti" },
-  { to: "/lead", label: "Lead & appuntamenti", icon: Target, id: "lead" },
-  { to: "/preventivi", label: "Preventivi", icon: FileText, id: "preventivi" },
-  { to: "/calendario", label: "Calendario editoriale", icon: CalendarDays, id: "calendario" },
-  { to: "/task", label: "WORK TO DO", icon: KanbanSquare, id: "task" },
-  { to: "/script-idee", label: "Script & idee video", icon: Video, id: "script-idee" },
-  { to: "/resoconti", label: "Resoconti", icon: ChartNoAxesCombined, id: "resoconti" },
-  { to: "/pagamenti", label: "Pagamenti", icon: Receipt, id: "pagamenti" },
-  { to: "/spese", label: "Spese", icon: Wallet, id: "spese" },
-  { to: "/team", label: "Team & compensi", icon: UserCog, id: "team" },
-  { to: "/registro", label: "Registro modifiche", icon: History, id: "registro" },
-  { to: "/cestino", label: "Cestino", icon: Trash2, id: "cestino" },
-  { to: "/impostazioni", label: "Impostazioni", icon: Settings, id: "impostazioni" },
+// Menu laterale raggruppato per sezioni. ADMIN_NAV / EMPLOYEE_NAV restano liste piatte (Impostazioni → pagina iniziale).
+const NAV_ITEMS = {
+  dashboard: { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
+  home: { to: "/", label: "La mia giornata", icon: LayoutDashboard, id: "dashboard" },
+  calendario: { to: "/calendario", label: "Calendario", icon: CalendarDays, id: "calendario" },
+  bacheca: { to: "/bacheca", label: "Bacheca lavori", icon: KanbanSquare, id: "task" },
+  script: { to: "/script-idee", label: "Script & idee", icon: Video, id: "script-idee" },
+  clienti: { to: "/clienti", label: "Clienti", icon: Users, id: "clienti" },
+  lead: { to: "/lead", label: "Lead", icon: Target, id: "lead" },
+  preventivi: { to: "/preventivi", label: "Preventivi", icon: FileText, id: "preventivi" },
+  pagamenti: { to: "/pagamenti", label: "Pagamenti", icon: Receipt, id: "pagamenti" },
+  spese: { to: "/spese", label: "Spese", icon: Wallet, id: "spese" },
+  team: { to: "/team", label: "Team & compensi", icon: UserCog, id: "team" },
+  resoconti: { to: "/resoconti", label: "Resoconti", icon: ChartNoAxesCombined, id: "resoconti" },
+  registro: { to: "/registro", label: "Registro modifiche", icon: History, id: "registro" },
+  cestino: { to: "/cestino", label: "Cestino", icon: Trash2, id: "cestino" },
+  impostazioni: { to: "/impostazioni", label: "Impostazioni", icon: Settings, id: "impostazioni" },
+};
+const section = (title, keys) => ({ title, items: keys.map((k) => NAV_ITEMS[k]) });
+
+export const ADMIN_SECTIONS = [
+  section(null, ["dashboard"]),
+  section("Lavoro", ["calendario", "bacheca", "script"]),
+  section("Clienti", ["clienti", "lead", "preventivi"]),
+  section("Soldi", ["pagamenti", "spese", "team", "resoconti"]),
+  section("Sistema", ["registro", "cestino", "impostazioni"]),
 ];
-export const EMPLOYEE_NAV = [
-  { to: "/", label: "La mia giornata", icon: LayoutDashboard, id: "dashboard" },
-  { to: "/calendario", label: "Calendario editoriale", icon: CalendarDays, id: "calendario" },
-  { to: "/task", label: "WORK TO DO", icon: KanbanSquare, id: "task" },
-  { to: "/impostazioni", label: "Impostazioni", icon: Settings, id: "impostazioni" },
+export const EMPLOYEE_SECTIONS = [
+  section(null, ["home"]),
+  section("Lavoro", ["calendario", "bacheca"]),
+  section("Sistema", ["impostazioni"]),
 ];
+export const ADMIN_NAV = ADMIN_SECTIONS.flatMap((s) => s.items);
+export const EMPLOYEE_NAV = EMPLOYEE_SECTIONS.flatMap((s) => s.items);
 
 function SidebarBody({ onNavigate }) {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
-  const nav = isAdmin ? ADMIN_NAV : EMPLOYEE_NAV;
+  const sections = isAdmin ? ADMIN_SECTIONS : EMPLOYEE_SECTIONS;
   return (
     <div className="grain flex h-full flex-col bg-slate-950 text-slate-300">
       <div className="flex h-16 items-center gap-3 px-6">
@@ -46,8 +58,11 @@ function SidebarBody({ onNavigate }) {
           <p className="text-[11px] uppercase tracking-widest text-slate-500">Agency suite</p>
         </div>
       </div>
-      <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
-        {nav.map(({ to, label, icon: Icon, id }) => (
+      <nav className="mt-2 flex-1 overflow-y-auto px-3 pb-2">
+        {sections.map((sec, i) => (
+          <div key={sec.title || i} className={cn("space-y-0.5", i > 0 && "mt-4")} data-testid={`nav-section-${sec.title ? sec.title.toLowerCase() : "home"}`}>
+            {sec.title && <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{sec.title}</p>}
+            {sec.items.map(({ to, label, icon: Icon, id }) => (
           <NavLink
             key={to}
             to={to}
@@ -56,7 +71,7 @@ function SidebarBody({ onNavigate }) {
             data-testid={`nav-${id}`}
             className={({ isActive }) =>
               cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                 isActive ? "bg-white/10 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white"
               )
             }
@@ -64,6 +79,8 @@ function SidebarBody({ onNavigate }) {
             <Icon className="h-4 w-4 transition-transform group-hover:scale-110" />
             {label}
           </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="m-3 rounded-2xl bg-white/5 p-3">

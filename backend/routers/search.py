@@ -59,7 +59,7 @@ def search(q: str = "", user: User = Depends(get_current_user), db: Session = De
         "id": t.id, "title": t.title,
         "subtitle": " · ".join(filter(None, [t.client.name if t.client else None, _d(t.due_date),
                                              "completato" if t.status == "completato" else None])),
-        "link": f"/task?q={quote(t.title)}"} for t in tasks])
+        "link": f"/bacheca?q={quote(t.title)}"} for t in tasks])
 
     posts = db.query(Post).join(Client, Post.client_id == Client.id) \
         .filter(_match(Post.title, Post.description, Client.name, pattern=p)) \
