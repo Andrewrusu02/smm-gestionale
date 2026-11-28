@@ -95,6 +95,21 @@ Per visualizzare i log:
 docker compose logs -f
 ```
 
+## Aggiornamenti sul server
+
+Le modifiche si fanno sul PC, si salvano con commit e push su GitHub e sul server si lancia:
+
+```bash
+./deploy.sh
+```
+
+Lo script fa `git pull --ff-only` (si ferma se sul server ci sono modifiche locali), controlla che non ci siano
+copie di file con suffisso `_0`, `_1`… (create da sincronizzazioni della cartella), salva un backup del database
+in `/data/backups/pre-deploy-*.db`, ricostruisce e avvia i container e aspetta che il backend sia healthy
+(se non lo diventa mostra le ultime 60 righe di log). Non cancella mai file, database o volumi.
+
+Non copiare la cartella del progetto con strumenti di sincronizzazione: aggiorna sempre con `git pull`.
+
 ## Database: migrazioni e backup
 
 - All'avvio il backend applica in automatico le migrazioni mancanti di `backend/migrations/`
@@ -102,6 +117,8 @@ docker compose logs -f
 - Prima di ogni migrazione viene salvata una copia del database in `/data/backups/`
   (`pre-migrazione-*.db`).
 - Le migrazioni sono additive e idempotenti: una colonna già presente viene saltata.
+- Se due file hanno lo stesso numero (es. `001_nome.sql` e la copia `001_nome_0.sql`) il backend non parte e
+  il log elenca i file in conflitto: sposta le copie fuori da `backend/migrations` e riavvia.
 - Su un database nuovo (vuoto) lo schema viene creato dai modelli e tutte le migrazioni
   vengono segnate come applicate.
 - Ogni notte (ore 3, variabile `BACKUP_HOUR`) viene creato un backup `auto-*.db`; i backup più

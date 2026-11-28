@@ -178,3 +178,45 @@ def test_backup_label_uses_app_timezone(tmp_path, monkeypatch):
     stamp = path.name.split("-", 1)[1][:15]  # aaaammgg-hhmmss
     shown = item["created_at"].replace("-", "").replace(":", "").replace("T", "-")[:13]
     assert stamp[:13] == shown  # stesso giorno, ora e minuti
+
+
+def test_duplicate_migration_numbers_list_file_names(tmp_path):
+    """Copie _0/_1 create da una sincronizzazione: il runner si ferma, elenca i file e non ne sceglie uno."""
+    d = tmp_path / "migrations"
+    d.mkdir()
+    (d / "001_contracts_work_logs.sql").write_text("SELECT 1;")
+    (d / "001_contracts_work_logs_0.sql").write_text("SELECT 1;")
+    (d / "002_video_scripts.sql").write_text("SELECT 1;")
+    (d / "002_video_scripts_1.sql").write_text("SELECT 1;")
+    (d / "003_ok.py").write_text("def upgrade(conn):\n    pass\n")
+    (d / "__pycache__").mkdir()
+    (d / "__pycache__" / "003_ok.cpython-312.pyc").write_bytes(b"x")
+    (d / "README.md").write_text("non è una migrazione")
+    (d / "4_nome_sbagliato.sql").write_text("SELECT 1;")
+    with pytest.raises(RuntimeError) as exc:
+        migrator.list_migrations(d)
+    msg = str(exc.value)
+    for name in ("001_contracts_work_logs.sql", "001_contracts_work_logs_0.sql",
+                 "002_video_scripts.sql", "002_video_scripts_1.sql"):
+        assert name in msg
+    assert "_0/_1" in msg and "003_ok" not in msg
+
+    # Tolte le copie, __pycache__ e i file fuori formato vengono ignorati.
+    (d / "001_contracts_work_logs_0.sql").unlink()
+    (d / "002_video_scripts_1.sql").unlink()
+    assert [p.name for _, p in migrator.list_migrations(d)] == [
+        "001_contracts_work_logs.sql", "002_video_scripts.sql", "003_ok.py"]
+
+
+def test_duplicate_migrations_stop_before_touching_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "bk"))
+    d = tmp_path / "migrations"
+    d.mkdir()
+    (d / "001_a.sql").write_text("CREATE TABLE a (id INTEGER);")
+    (d / "001_a_0.sql").write_text("CREATE TABLE a (id INTEGER);")
+    db = tmp_path / "x.db"
+    sqlite3.connect(db).close()
+    with pytest.raises(RuntimeError):
+        migrator.run_migrations(str(db), directory=d)
+    tables = [r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    assert tables == []

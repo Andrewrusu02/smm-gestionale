@@ -43,16 +43,35 @@ def add_column(conn, table: str, column: str, definition: str) -> bool:
 
 # ----------------------------------------------------------------------------- lettura delle migrazioni
 
+COPY_SUFFIX_RE = re.compile(r"_\d+$")
+
+
 def list_migrations(directory: Path = MIGRATIONS_DIR):
+    """Migrazioni ``NNN_nome.sql|py`` ordinate per numero.
+
+    Cartelle (es. ``__pycache__``) e file con un nome diverso dal formato vengono ignorati. Se due file hanno
+    lo stesso numero il runner si ferma e li elenca: non sceglie mai da solo quale usare.
+    """
     out = []
     for path in sorted(directory.iterdir()):
+        if not path.is_file():
+            continue
         m = NAME_RE.match(path.name)
         if m:
             out.append((m.group(1), path))
-    versions = [v for v, _ in out]
-    dup = {v for v in versions if versions.count(v) > 1}
-    if dup:
-        raise RuntimeError(f"Numeri di migrazione duplicati: {sorted(dup)}")
+    by_version = {}
+    for version, path in out:
+        by_version.setdefault(version, []).append(path.name)
+    conflicts = {v: names for v, names in by_version.items() if len(names) > 1}
+    if conflicts:
+        lines = [f"  {v}: {', '.join(names)}" for v, names in sorted(conflicts.items())]
+        copies = sorted(n for names in conflicts.values() for n in names if COPY_SUFFIX_RE.search(Path(n).stem))
+        hint = (f"Sembrano copie create da una sincronizzazione della cartella: {', '.join(copies)}. "
+                "Spostale fuori da backend/migrations (es. le copie con suffisso _0/_1) e riavvia."
+                if copies else "Tieni un solo file per numero e riavvia.")
+        raise RuntimeError(
+            f"Numeri di migrazione duplicati in {directory}:\n" + "\n".join(lines) + f"\n{hint} "
+            "Nessuna migrazione è stata applicata.")
     return out
 
 
