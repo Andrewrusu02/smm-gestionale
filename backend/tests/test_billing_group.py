@@ -57,3 +57,20 @@ def test_team_margin_excludes_subscription_work(client, admin_headers, admin):
     assert me["month_jobs"] == 3 and me["month_cost"] == 60
     assert me["month_subscription_jobs"] == 2
     assert me["month_margin"] == 130  # solo il lavoro extra: 150 − 20
+
+
+def test_payments_order_late_first_then_pending_by_due_date(client, admin_headers):
+    from datetime import timedelta
+    h = admin_headers
+    c = client.post("/api/clients", headers=h, json={"name": "Ordine"}).json()
+    today = date.today()
+
+    def pay(days, amount):
+        return client.post("/api/payments", headers=h, json={
+            "client_id": c["id"], "amount": amount, "due_date": (today + timedelta(days=days)).isoformat()}).json()["id"]
+
+    soon, late_new, later, late_old = pay(3, 1), pay(-2, 2), pay(20, 3), pay(-40, 4)
+    done = pay(-10, 5)
+    client.post(f"/api/payments/{done}/mark-paid", headers=h, json={})
+    ids = [p["id"] for p in client.get("/api/payments", headers=h).json()]
+    assert ids == [late_old, late_new, soon, later, done]

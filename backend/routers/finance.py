@@ -158,7 +158,19 @@ def list_payments(status: Optional[str] = None, client_id: Optional[int] = None,
     if period:
         s, e = month_bounds(period)
         q = q.filter(Payment.due_date >= s, Payment.due_date <= e)
-    return [payment_out(p) for p in q.order_by(Payment.due_date.desc(), Payment.id.desc()).all()]
+    return [payment_out(p) for p in sorted(q.all(), key=payment_sort_key)]
+
+
+_STATUS_RANK = {"in_ritardo": 0, "in_attesa": 1, "saldato": 2}
+
+
+def payment_sort_key(p: Payment):
+    """Prima i pagamenti in ritardo (dal più vecchio), poi quelli in attesa per scadenza, poi i saldati
+    (dal più recente)."""
+    rank = _STATUS_RANK.get(p.status, 1)
+    if rank == 2:
+        return (rank, -(p.paid_date or p.due_date).toordinal(), -p.id)
+    return (rank, p.due_date.toordinal(), p.id)
 
 
 @router.post("/payments")
