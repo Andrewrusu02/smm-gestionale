@@ -108,7 +108,11 @@ copie di file con suffisso `_0`, `_1`… (create da sincronizzazioni della carte
 in `/data/backups/pre-deploy-*.db`, ricostruisce e avvia i container e aspetta che il backend sia healthy
 (se non lo diventa mostra le ultime 60 righe di log). Non cancella mai file, database o volumi.
 
-Non copiare la cartella del progetto con strumenti di sincronizzazione: aggiorna sempre con `git pull`.
+Non copiare le cartelle `backend` e `frontend` sul server: la copia non sovrascrive i file esistenti ma crea
+copie `_0`, `_1`… che bloccano l'avvio. La cartella sul server deve essere un clone di GitHub chiamato
+`smm-gestionale`, con il file `sd.env` accanto. Se sul server non c'è git, `deploy.sh` lo usa dal container
+`alpine/git`. Il nome del progetto Docker è fisso (`name: smm-gestionale` in `docker-compose.yml`), quindi il
+volume del database resta lo stesso.
 
 ## Database: migrazioni e backup
 

@@ -1,0 +1,2 @@
+# Gli script per il server devono avere fine riga Linux anche se modificati da Windows.
+*.sh text eol=lf

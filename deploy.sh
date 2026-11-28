@@ -25,15 +25,24 @@ fail() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 # DOCKER_CONFIG mantiene la configurazione docker dell'utente (credenziali, plugin compose).
 dc() { sudo DOCKER_CONFIG="$HOME/.docker" docker compose --env-file "$ENV_FILE" "$@"; }
 dk() { sudo DOCKER_CONFIG="$HOME/.docker" docker "$@"; }
+# git del sistema se c'è (ZimaOS di solito non lo ha), altrimenti git dentro un container usa-e-getta
+# (immagine alpine/git) con i permessi del tuo utente, così i file restano tuoi.
+if command -v git >/dev/null 2>&1; then
+  g() { git "$@"; }
+else
+  g() { dk run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/repo -w /repo alpine/git \
+          -c safe.directory=/repo -c core.autocrlf=false "$@"; }
+fi
 
 [ -f "$ENV_FILE" ] || fail "manca $ENV_FILE nella cartella del progetto"
 
 # ------------------------------------------------------------------------------------------ 1. git pull
 say "1/5 Aggiornamento del codice (git pull --ff-only)"
-git diff --quiet && git diff --cached --quiet \
-  || { git status --short; fail "ci sono modifiche locali ai file del repository: salvale o annullale prima (nessun pull fatto)"; }
-git pull --ff-only || fail "git pull --ff-only non riuscito (conflitti o storia divergente): nessun file è stato modificato"
-git log -1 --oneline
+[ -d .git ] || fail "questa cartella non è un clone di GitHub: vedi 'Aggiornamenti sul server' nel README"
+g diff --quiet && g diff --cached --quiet \
+  || { g status --short; fail "ci sono modifiche locali ai file del repository: salvale o annullale prima (nessun pull fatto)"; }
+g pull --ff-only || fail "git pull --ff-only non riuscito (conflitti o storia divergente): nessun file è stato modificato"
+g log -1 --oneline
 
 # ------------------------------------------------------------------------------------------ 2. copie _0/_1
 say "2/5 Controllo copie duplicate (_0, _1, ...)"
@@ -57,8 +66,8 @@ echo "  nessuna copia trovata"
 # ------------------------------------------------------------------------------------------ 3. backup
 say "3/5 Backup del database"
 BACKUP_NAME="pre-deploy-$STAMP.db"
-running="$(dk inspect -f '{{.State.Running}}' "$BACKEND" 2>/dev/null || echo false)"
-if [ "$running" = "true" ]; then
+health="$(dk inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$BACKEND" 2>/dev/null || echo assente)"
+if [ "$health" = "healthy" ]; then
   echo "  backend in esecuzione: backup con l'API sqlite3 dentro il container"
   dc exec -T backend python - "$BACKUP_NAME" <<'PY'
 import os, sqlite3, sys
@@ -72,7 +81,9 @@ dst.close(); src.close()
 print("  backup creato:", target, os.path.getsize(target), "byte")
 PY
 else
-  echo "  backend fermo: copia del file del database dal volume"
+  # Fermo, assente o in errore (es. si riavvia in continuo): lo fermo così nessuno scrive durante la copia.
+  echo "  backend non in funzione (${health:-fermo}): lo fermo e copio il file del database dal volume"
+  dc stop backend >/dev/null 2>&1 || true
   # compose run usa l'immagine esistente con il volume /data montato, senza avviare l'app né le migrazioni.
   dc run --rm --no-deps -T --entrypoint python backend - "$BACKUP_NAME" <<'PY' || echo "  (nessuna immagine o volume ancora: primo avvio, backup saltato)"
 import os, shutil, sys

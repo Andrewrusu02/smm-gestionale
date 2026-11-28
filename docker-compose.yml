@@ -1,3 +1,6 @@
+# Nome fisso: il volume del database resta "smm-gestionale_smm_data" anche se la cartella cambia nome.
+name: smm-gestionale
+
 services:
   backend:
     build: ./backend
