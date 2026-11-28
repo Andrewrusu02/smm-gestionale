@@ -31,14 +31,17 @@ function PostPill({ p, onClick, full, draggable, moving }) {
       draggable={draggable}
       onDragStart={(e) => { e.dataTransfer.setData("application/x-smm-post", String(p.id)); e.dataTransfer.effectAllowed = "move"; }}
       title={tip}
-      style={{ borderLeftColor: color, backgroundColor: `${color}1f` }}
-      className={cn("flex w-full items-center gap-1.5 truncate rounded-md border border-l-[3px] border-slate-200 px-1.5 py-1 text-left text-[11px] font-medium text-slate-800 transition-transform hover:scale-[1.02]", draggable && "cursor-grab active:cursor-grabbing", moving && "animate-pulse")}>
+      // Svolto/pubblicato: niente colore del cliente, grigio come se fosse disattivato.
+      style={delivered ? undefined : { borderLeftColor: color, backgroundColor: `${color}1f` }}
+      className={cn("flex w-full items-center gap-1.5 truncate rounded-md border border-l-[3px] px-1.5 py-1 text-left text-[11px] font-medium transition-transform hover:scale-[1.02]",
+        delivered ? "border-slate-200 border-l-slate-300 bg-slate-50 text-slate-400" : "border-slate-200 text-slate-800",
+        draggable && "cursor-grab active:cursor-grabbing", moving && "animate-pulse")}>
       {delivered
-        ? <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-label="Consegnato" />
+        ? <CheckCircle2 className="h-3 w-3 shrink-0 text-slate-400" aria-label="Consegnato" />
         : <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
       <span className="font-num shrink-0">{fmtTime(p.scheduled_at)}</span>
       {p.content_type !== "sessione" && <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider opacity-70">{ct.label}</span>}
-      {p.content_type === "sessione" && <span className="shrink-0 rounded bg-emerald-200/70 px-1 text-[9px] font-bold uppercase tracking-wider text-emerald-800">Riprese</span>}
+      {p.content_type === "sessione" && <span className={cn("shrink-0 rounded px-1 text-[9px] font-bold uppercase tracking-wider", delivered ? "bg-slate-100 text-slate-400" : "bg-emerald-200/70 text-emerald-800")}>Riprese</span>}
       <span className="truncate">{full ? `${p.client_name} · ${p.title}` : p.client_name}</span>
     </button>
   );
@@ -73,9 +76,12 @@ function MeetingPill({ m, onClick, full }) {
 function TaskPill({ task, full }) {
   const value = task.start_date || task.due_date;
   const title = task.title || task.name || task.category_service || "Attività";
-  const tip = [task.client_name, title, value ? fmtDate(value) : null, task.assignee_name ? `Assegnato a ${task.assignee_name}` : null].filter(Boolean).join(" · ");
-  return <div title={tip} style={task.client_color ? { borderLeftColor: task.client_color } : undefined}
-    className="flex w-full items-center gap-1 truncate rounded-md border border-l-[3px] border-amber-200 bg-amber-50 px-1.5 py-1 text-[11px] text-amber-800" data-testid={`calendar-task-${task.id}`}>
+  const done = task.status === "completato";
+  const tip = [task.client_name, title, value ? fmtDate(value) : null, done ? "Completata" : null, task.assignee_name ? `Assegnato a ${task.assignee_name}` : null].filter(Boolean).join(" · ");
+  return <div title={tip} style={task.client_color && !done ? { borderLeftColor: task.client_color } : undefined} data-done={done || undefined}
+    className={cn("flex w-full items-center gap-1 truncate rounded-md border border-l-[3px] px-1.5 py-1 text-[11px]",
+      done ? "border-slate-200 border-l-slate-300 bg-slate-50 text-slate-400" : "border-amber-200 bg-amber-50 text-amber-800")} data-testid={`calendar-task-${task.id}`}>
+    {done && <CheckCircle2 className="h-3 w-3 shrink-0" aria-label="Completata" />}
     <span className="font-num shrink-0">{value ? fmtDate(value).slice(0, 5) : ""}</span><span className="truncate">{full ? `${task.client_name ? `${task.client_name} · ` : ""}${title}` : title}</span>
   </div>;
 }
