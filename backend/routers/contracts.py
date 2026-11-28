@@ -10,7 +10,7 @@ from database import get_db
 from models import Client, Contract, Payment, Task, User, WorkLog, utcnow
 from security import get_current_user, require_admin
 from services import period_of
-from services import apply_task_status, task_dict
+from services import apply_task_status, is_subscription_work, task_dict
 
 router = APIRouter()
 
@@ -149,13 +149,14 @@ def _bounds(year: int, month: int):
 
 def _report(db, start, end):
     logs = db.query(WorkLog).filter(WorkLog.date >= start, WorkLog.date <= end).all()
-    subscriptions = sum(log.revenue_amount or 0 for log in logs
-                        if log.contract and log.contract.type == "SUBSCRIPTION")
-    single_jobs = sum(log.revenue_amount or 0 for log in logs
-                      if not log.contract or log.contract.type == "SINGLE_JOB")
+    sub_logs = [log for log in logs if is_subscription_work(log)]
+    subscriptions = sum(log.revenue_amount or 0 for log in sub_logs)
+    single_jobs = sum(log.revenue_amount or 0 for log in logs if not is_subscription_work(log))
     return {
         "period": {"start": start.isoformat(), "end": end.isoformat()},
         "completed_jobs": len(logs),
+        "subscription_jobs": len(sub_logs),
+        "single_jobs": len(logs) - len(sub_logs),
         "subscription_revenue": round(float(subscriptions), 2),
         "single_job_revenue": round(float(single_jobs), 2),
         "total_revenue": round(float(subscriptions) + single_jobs, 2),
@@ -197,6 +198,7 @@ def annual_report(year: int, _: User = Depends(require_admin), db: Session = Dep
         report = _report(db, *_bounds(year, month))
         months.append({
             "month": month, "completed_jobs": report["completed_jobs"],
+            "subscription_jobs": report["subscription_jobs"], "single_jobs": report["single_jobs"],
             "subscription_revenue": report["subscription_revenue"],
             "single_job_revenue": report["single_job_revenue"],
             "total_revenue": report["total_revenue"],
@@ -208,6 +210,8 @@ def annual_report(year: int, _: User = Depends(require_admin), db: Session = Dep
     single_job_revenue = round(sum(x["single_job_revenue"] for x in months), 2)
     return {
         "year": year, "months": months, "total_jobs": sum(x["completed_jobs"] for x in months),
+        "subscription_jobs": sum(x["subscription_jobs"] for x in months),
+        "single_jobs": sum(x["single_jobs"] for x in months),
         "subscription_revenue": subscription_revenue, "single_job_revenue": single_job_revenue,
         "total_revenue": round(subscription_revenue + single_job_revenue, 2),
         "total_worker_expense": round(sum(log.worker_expense or 0 for log in year_logs), 2),

@@ -14,7 +14,8 @@ from models import Client, Expense, Lead, Payment, Task, User, WorkLog
 from security import get_current_user, require_admin
 from trash import soft_delete
 from services import (PACKAGE_KEYS, PACKAGES, client_usage, month_bounds, package_for, period_of,
-                      refresh_payment_statuses, shift_period, worklog_cost)
+                      refresh_payment_statuses, shift_period, worklog_cost, billing_group,
+                      is_subscription_work)
 
 router = APIRouter()
 
@@ -240,7 +241,7 @@ def worklog_out(w: WorkLog):
     d["cost_mode"] = _cost_mode(w)
     d["fixed_cost"] = (w.worker_expense or 0) if d["cost_mode"] == "prestazione" else None
     d["task_title"] = d["task_title"] or w.task_title
-    d["billing_group"] = "subscription" if w.contract and w.contract.type == "SUBSCRIPTION" else "single_job"
+    d["billing_group"] = billing_group(w)
     return d
 
 
@@ -433,7 +434,9 @@ def jobs_report(client_id: Optional[int] = None, user_id: Optional[int] = None,
     expense = round(sum(row["worker_payout"] for row in rows), 2)
     return {
         "rows": rows,
-        "totals": {"revenue": revenue, "expense": expense, "margin": round(revenue - expense, 2)},
+        "totals": {"revenue": revenue, "expense": expense, "margin": round(revenue - expense, 2),
+                   "subscription_jobs": sum(1 for row in rows if row["billing_group"] == "subscription"),
+                   "single_jobs": sum(1 for row in rows if row["billing_group"] == "single_job")},
     }
 
 
@@ -456,6 +459,7 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
     _s, last = month_bounds(current)
     rev, cash, cost = defaultdict(float), defaultdict(float), defaultdict(float)
     rev_sub, rev_jobs = defaultdict(float), defaultdict(float)
+    n_sub, n_jobs = defaultdict(int), defaultdict(int)
     for p in db.query(Payment).filter(Payment.paid_date >= first, Payment.paid_date <= last).all():
         k = period_of(p.paid_date)
         if p.status == "saldato":
@@ -467,16 +471,19 @@ def dashboard(months: int = 6, month: Optional[int] = None, year: Optional[int] 
         expense = w.worker_expense or 0
         rev[k] += revenue
         cost[k] += expense
-        if w.contract and w.contract.type == "SUBSCRIPTION":
+        if is_subscription_work(w):
             rev_sub[k] += revenue
+            n_sub[k] += 1
         else:
             rev_jobs[k] += revenue
+            n_jobs[k] += 1
     expenses = db.query(Expense).all()
     general = {k: total_in_month(expenses, *map(int, k.split("-"))) for k in periods}
     series = [{
         "period": k, "entrate": round(rev[k], 2), "abbonamenti": round(rev_sub[k], 2), "lavori_singoli": round(rev_jobs[k], 2),
         "incassato": round(cash[k], 2), "spese": round(cost[k], 2), "utile": round(rev[k] - cost[k], 2),
         "spese_generali": general[k], "utile_reale": round(rev[k] - cost[k] - general[k], 2),
+        "n_lavori_abbonamento": n_sub[k], "n_lavori_singoli": n_jobs[k],
     } for k in periods]
 
     active = db.query(Client).filter(Client.active.is_(True)).all()

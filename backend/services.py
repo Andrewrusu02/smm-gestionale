@@ -190,6 +190,27 @@ def credit_check(db, client: Client, content_type: str, exclude_post_id=None):
     return {"limit": limit, "used": used, "remaining": limit - used}
 
 
+def is_subscription_task(task) -> bool:
+    """Un lavoro è "in abbonamento" se incluso nel pacchetto o collegato a un contenuto del calendario."""
+    return bool(task and (task.subscription_included or task.post_id))
+
+
+def is_subscription_work(log) -> bool:
+    """Regola unica per i lavori registrati (resoconti, dashboard, report, compensi).
+
+    In abbonamento se il task è incluso nel pacchetto o viene dal calendario (post_id), oppure se il
+    lavoro è legato a un contratto di tipo SUBSCRIPTION (dati delle versioni precedenti).
+    """
+    if is_subscription_task(getattr(log, "task", None)):
+        return True
+    contract = getattr(log, "contract", None)
+    return bool(contract and contract.type == "SUBSCRIPTION")
+
+
+def billing_group(log) -> str:
+    return "subscription" if is_subscription_work(log) else "single_job"
+
+
 def task_dict(t: Task) -> dict:
     """Colonne del task più ``assignee_id`` (alias di ``assigned_to_id`` usato dal frontend)."""
     d = t.to_dict()
