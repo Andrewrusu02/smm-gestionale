@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
@@ -10,7 +11,11 @@ router = APIRouter()
 
 @router.get("/backups")
 def list_backups(_: User = Depends(require_admin)):
-    return {"retention_days": backups.RETENTION_DAYS, "items": backups.list_backups()}
+    items = backups.list_backups()
+    return {"retention_days": backups.RETENTION_DAYS, "items": items,
+            "timezone": os.environ.get("APP_TIMEZONE") or "Europe/Rome",
+            "latest": items[0] if items else None,
+            "latest_auto": next((b for b in items if b["kind"] == "auto"), None)}
 
 
 @router.post("/backups")

@@ -251,9 +251,33 @@ const BACKUP_KIND = {
   altro: { label: "Altro", chip: "border-slate-200 bg-slate-50 text-slate-600" },
 };
 
+function BackupList({ items, busy, onDownload, flat }) {
+  return (
+    <div className={flat ? "divide-y divide-slate-100" : "divide-y divide-slate-100 rounded-xl border border-slate-200"}>
+      {items.map((b) => (
+        <div key={b.name} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="backup-row">
+          <div className="min-w-0">
+            <p className="font-num text-sm font-semibold text-slate-900">{fmtDateTime(b.created_at)}</p>
+            <p className="truncate text-xs text-slate-500">{b.name} · {fmtBytes(b.size)}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Chip className={(BACKUP_KIND[b.kind] || BACKUP_KIND.altro).chip}>{(BACKUP_KIND[b.kind] || BACKUP_KIND.altro).label}</Chip>
+            <Button variant="outline" size="sm" onClick={() => onDownload(b.name)} disabled={busy === b.name} data-testid="backup-download-button">
+              {busy === b.name ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Scarica
+            </Button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function BackupTab() {
   const { data, loading, reload } = useApi("/backups");
   const [busy, setBusy] = useState("");
+  const items = data?.items || [];
+  const regular = items.filter((b) => b.kind !== "pre-migrazione");
+  const preMigration = items.filter((b) => b.kind === "pre-migrazione");
   const backupNow = async () => {
     setBusy("now");
     try {
@@ -285,22 +309,29 @@ function BackupTab() {
       {loading && !data ? <Loading /> : !data?.items?.length ? (
         <EmptyState icon={Database} title="Nessun backup" text="Crea il primo backup con il pulsante qui sopra." />
       ) : (
-        <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-          {data.items.map((b) => (
-            <div key={b.name} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="backup-row">
-              <div className="min-w-0">
-                <p className="truncate font-num text-sm font-semibold text-slate-900">{b.name}</p>
-                <p className="text-xs text-slate-500">{fmtDateTime(b.created_at)} · {fmtBytes(b.size)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Chip className={(BACKUP_KIND[b.kind] || BACKUP_KIND.altro).chip}>{(BACKUP_KIND[b.kind] || BACKUP_KIND.altro).label}</Chip>
-                <Button variant="outline" size="sm" onClick={() => download(b.name)} disabled={busy === b.name} data-testid="backup-download-button">
-                  {busy === b.name ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Scarica
-                </Button>
-              </div>
+        <>
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="backup-summary">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Ultimo backup</p>
+              <p className="font-num mt-1 text-lg font-bold text-slate-900" data-testid="backup-latest">{fmtDateTime(data.latest.created_at)}</p>
+              <p className="text-xs text-slate-500">{(BACKUP_KIND[data.latest.kind] || BACKUP_KIND.altro).label} · {fmtBytes(data.latest.size)}</p>
             </div>
-          ))}
-        </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Ultimo backup notturno</p>
+              <p className="font-num mt-1 text-lg font-bold text-slate-900">{data.latest_auto ? fmtDateTime(data.latest_auto.created_at) : "Non ancora eseguito"}</p>
+              <p className="text-xs text-slate-500">Orari nel fuso {data.timezone || "Europe/Rome"}</p>
+            </div>
+          </div>
+          {regular.length > 0 && <BackupList items={regular} busy={busy} onDownload={download} />}
+          {preMigration.length > 0 && (
+            <details className="mt-4 rounded-xl border border-slate-200" data-testid="backup-premigration">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-700">
+                Backup prima delle migrazioni <span className="font-normal text-slate-500">({preMigration.length})</span>
+              </summary>
+              <div className="border-t border-slate-100"><BackupList items={preMigration} busy={busy} onDownload={download} flat /></div>
+            </details>
+          )}
+        </>
       )}
     </Panel>
   );

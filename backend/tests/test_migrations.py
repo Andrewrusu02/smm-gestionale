@@ -163,3 +163,18 @@ def test_migrated_old_db_matches_models(tmp_path, monkeypatch):
         missing += [f"{table.name}.{c.name}" for c in table.columns if not migrator.column_exists(conn, table.name, c.name)]
     conn.close()
     assert missing == []
+
+
+def test_backup_label_uses_app_timezone(tmp_path, monkeypatch):
+    """Nome file e data mostrata nell'elenco usano lo stesso fuso (Europe/Rome), anche se il server è in UTC."""
+    import sqlite3 as _sqlite
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "bk"))
+    # Un fuso diverso da quello del PC che esegue i test: nome e data devono comunque coincidere.
+    monkeypatch.setenv("APP_TIMEZONE", "Asia/Tokyo")
+    db = tmp_path / "x.db"
+    _sqlite.connect(db).close()
+    path = backups.create_backup(kind="manuale", db_path=str(db))
+    item = next(b for b in backups.list_backups(str(db)) if b["name"] == path.name)
+    stamp = path.name.split("-", 1)[1][:15]  # aaaammgg-hhmmss
+    shown = item["created_at"].replace("-", "").replace(":", "").replace("T", "-")[:13]
+    assert stamp[:13] == shown  # stesso giorno, ora e minuti

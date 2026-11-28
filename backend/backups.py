@@ -82,7 +82,8 @@ def list_backups(db_path=None):
         out.append({
             "name": path.name,
             "size": stat.st_size,
-            "created_at": datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
+            # Stesso fuso del nome file (APP_TIMEZONE, default Europe/Rome), non quello del server/container.
+            "created_at": datetime.fromtimestamp(stat.st_mtime, _tz()).replace(tzinfo=None).isoformat(timespec="seconds"),
             "kind": _kind_of(path.name),
         })
     return sorted(out, key=lambda b: b["created_at"], reverse=True)
