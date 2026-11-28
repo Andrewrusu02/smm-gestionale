@@ -10,7 +10,7 @@ from database import get_db
 from models import Client, Contract, Payment, Task, User, WorkLog, utcnow
 from security import get_current_user, require_admin
 from services import period_of
-from services import apply_task_status
+from services import apply_task_status, task_dict
 
 router = APIRouter()
 
@@ -37,7 +37,7 @@ class CompleteTaskIn(BaseModel):
 
 def _task_out(task):
     return {
-        **task.to_dict(),
+        **task_dict(task),
         "client_name": task.client.name if task.client else None,
         "assignee_name": task.assignee.name if task.assignee else None,
         "contract_title": task.contract.title if task.contract else None,

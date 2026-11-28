@@ -190,6 +190,13 @@ def credit_check(db, client: Client, content_type: str, exclude_post_id=None):
     return {"limit": limit, "used": used, "remaining": limit - used}
 
 
+def task_dict(t: Task) -> dict:
+    """Colonne del task più ``assignee_id`` (alias di ``assigned_to_id`` usato dal frontend)."""
+    d = t.to_dict()
+    d["assignee_id"] = t.assigned_to_id
+    return d
+
+
 def sync_task_for_post(db, post: Post, client_name: str):
     title = f"{TASK_PREFIX[post.content_type]} - {client_name}"
     task = db.query(Task).filter_by(post_id=post.id).first()
