@@ -60,13 +60,18 @@ export const LEAD_STATUS = {
   perso: { label: "Perso", chip: "bg-rose-50 text-rose-700 border-rose-200" },
 };
 
-const eurFmt = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
-export const eur = (n) => eurFmt.format(n || 0);
+// Importi sempre come 1.450,24 €: Intl con "it-IT" non mette il punto sulle migliaia sotto 10.000 (1450,24 €).
+export const eur = (n) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  const [int, dec] = Math.abs(v).toFixed(2).split(".");
+  return `${v < 0 ? "-" : ""}${int.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec}\u00a0€`;
+};
 // Asse dei grafici: importi brevi (es. 1,2k €).
 export const eurShort = (n) => (Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })}k €` : `${Math.round(n)} €`);
 
 export const parseDate = (d) => (d && d.length === 10 ? new Date(`${d}T00:00:00`) : new Date(d));
-export const fmtDate = (d) => (d ? parseDate(d).toLocaleDateString("it-IT") : "—");
+// Date sempre gg/mm/aaaa (con lo zero: 01/03/2026).
+export const fmtDate = (d) => (d ? parseDate(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
 export const fmtTime = (d) => parseDate(d).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 export const fmtDateTime = (d) => (d ? `${fmtDate(d)} ${fmtTime(d)}` : "—");
 export const todayISO = () => format(new Date(), "yyyy-MM-dd");

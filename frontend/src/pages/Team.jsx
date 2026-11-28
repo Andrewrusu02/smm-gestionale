@@ -363,7 +363,7 @@ export default function Team() {
       <PageHeader
         eyebrow="Risorse"
         title="Team & compensi"
-        subtitle="Quanto devi a ogni collaboratore, quanto è costato il team nel mese e quanto margine ha generato."
+        subtitle="Quanto devi al team, quanto è costato nel mese e il margine generato."
         actions={<>
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
             <label htmlFor="team-period" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mese</label>

@@ -95,7 +95,7 @@ export default function Expenses() {
       <PageHeader
         eyebrow="Costi dell'agenzia"
         title="Spese generali"
-        subtitle="Abbonamenti, affitto, attrezzatura e altri costi che non sono compensi del team. Entrano nell'utile reale della Dashboard."
+        subtitle="Costi dell'agenzia diversi dai compensi: entrano nell'utile reale."
         actions={<>
           <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="h-10 w-40 bg-white" data-testid="expenses-period" />
           <Button onClick={() => setDialog({ open: true, expense: null })} className="bg-indigo-600 hover:bg-indigo-700" data-testid="expense-new"><Plus className="mr-2 h-4 w-4" />Nuova spesa</Button>

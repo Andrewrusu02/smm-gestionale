@@ -328,6 +328,11 @@ def track_subscription_change(db, client, old_package, old_price, user=None):
                                   from_cycle=client.cycle_number)
 
 
+def eur(value) -> str:
+    """Importo in formato italiano, uguale al frontend: 1.450,24 €"""
+    return f"{value or 0:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €"
+
+
 def normalize_hashtags(value) -> str | None:
     """'moda, #Estate  saldi' -> '#moda #Estate #saldi' (senza doppioni, ordine mantenuto)."""
     import re

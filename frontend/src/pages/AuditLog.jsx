@@ -64,7 +64,7 @@ export default function AuditLog() {
   const set = (k) => (e) => { setLimit(100); setFilters((f) => ({ ...f, [k]: e.target.value })); };
   return (
     <div data-testid="audit-page">
-      <PageHeader eyebrow="Controllo" title="Registro modifiche" subtitle="Chi ha creato, modificato o eliminato pagamenti, lavori e compensi, clienti e task." />
+      <PageHeader eyebrow="Controllo" title="Registro modifiche" subtitle="Chi ha creato, modificato o eliminato dati e quando." />
       <Panel className="mb-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Entità">

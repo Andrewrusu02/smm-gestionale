@@ -19,6 +19,8 @@ from models import Client, Quote, QuoteItem, User
 from security import require_admin
 from trash import soft_delete
 
+from services import eur  # noqa: E402
+
 router = APIRouter()
 
 
@@ -129,12 +131,12 @@ def quote_pdf(quote_id: int, _: User = Depends(require_admin), db: Session = Dep
         Spacer(1, 12),
     ]
     rows = [["Servizio", "Qtà", "Prezzo unitario", "Totale"]]
-    rows.extend([[Paragraph(escape(item.description), styles["Normal"]), f"{item.quantity:g}", f"€ {item.unit_price:.2f}",
-                  f"€ {item.total:.2f}"] for item in quote.items])
+    rows.extend([[Paragraph(escape(item.description), styles["Normal"]), f"{item.quantity:g}", eur(item.unit_price),
+                  eur(item.total)] for item in quote.items])
     if quote.tax_rate:
-        rows.append(["", "", "Imponibile", f"€ {quote.subtotal:.2f}"])
-        rows.append(["", "", f"IVA {quote.tax_rate:g}%", f"€ {quote.total - quote.subtotal:.2f}"])
-    rows.append(["", "", "Totale", f"€ {quote.total:.2f}"])
+        rows.append(["", "", "Imponibile", eur(quote.subtotal)])
+        rows.append(["", "", f"IVA {quote.tax_rate:g}%", eur(quote.total - quote.subtotal)])
+    rows.append(["", "", "Totale", eur(quote.total)])
     table = Table(rows, colWidths=[78 * mm, 18 * mm, 36 * mm, 36 * mm], repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4f46e5")),

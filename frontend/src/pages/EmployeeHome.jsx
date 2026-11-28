@@ -16,7 +16,7 @@ export default function EmployeeHome() {
       <PageHeader
         eyebrow="La mia giornata"
         title={`Ciao ${user.name}`}
-        subtitle="I tuoi task in carico, i contenuti della settimana, le ore e i compensi del mese."
+        subtitle="I tuoi task, i contenuti della settimana e i compensi del mese."
         actions={<Button asChild className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="go-log-button"><Link to="/bacheca"><Clock className="mr-2 h-4 w-4" />Apri Bacheca lavori</Link></Button>}
       />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">

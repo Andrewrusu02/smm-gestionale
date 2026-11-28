@@ -37,7 +37,7 @@ export default function Quotes() {
   const list = useMemo(() => (quotes || []).filter((x) => `${x.number} ${x.client_name}`.toLowerCase().includes(q.toLowerCase())), [quotes, q]);
   const remove = async (id) => { try { await api.delete(`/quotes/${id}`); toast.success("Preventivo eliminato"); reload(); } catch (e) { toast.error(errMsg(e)); } };
   return <div data-testid="quotes-page">
-    <PageHeader eyebrow="Commerciale" title="Preventivi" subtitle="Crea offerte con servizi, date di consegna e cliente associato. Stampa o salva ogni preventivo in PDF."
+    <PageHeader eyebrow="Commerciale" title="Preventivi" subtitle="Offerte per i clienti con servizi e consegne, stampabili in PDF."
       actions={<Button onClick={() => { setEditing(null); setOpen(true); }} className="rounded-xl bg-indigo-600 hover:bg-indigo-700"><Plus className="mr-2 h-4 w-4" />Nuovo preventivo</Button>} />
     <div className="mb-6 relative max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input className="bg-white pl-9" placeholder="Cerca numero o cliente..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
     {loading ? <Loading /> : list.length === 0 ? <EmptyState icon={FileText} title="Nessun preventivo" text="Crea il primo preventivo e associa i servizi a un cliente." action={<Button variant="outline" onClick={() => setOpen(true)}>Nuovo preventivo</Button>} /> :

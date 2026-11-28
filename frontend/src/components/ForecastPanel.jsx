@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Loading, Panel } from "@/components/common";
 import { useApi } from "@/lib/api";
-import { eur, periodLabel } from "@/lib/constants";
+import { eur, eurShort, periodLabel } from "@/lib/constants";
 
 // Blu = entrate, arancio = uscite: coppia verificata per daltonismo, con una variante per il tema scuro.
 const COLORS = { light: { in: "#2563EB", out: "#EA580C" }, dark: { in: "#3B82F6", out: "#EA580C" } };
@@ -49,7 +49,7 @@ export default function ForecastPanel() {
             <BarChart data={chart} barGap={2} barCategoryGap="28%">
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `€${v}`} width={60} />
+              <YAxis tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => eurShort(v)} width={60} />
               <Tooltip content={<ForecastTooltip />} cursor={{ fill: "#f1f5f9" }} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="inflow" name="Entrate previste" fill={c.in} radius={[4, 4, 0, 0]} />

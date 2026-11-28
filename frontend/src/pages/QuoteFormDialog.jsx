@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, NativeSelect } from "@/components/common";
 import { api, errMsg } from "@/lib/api";
+import { eur } from "@/lib/constants";
 import { todayISO } from "@/lib/constants";
 
 const emptyItem = () => ({ description: "", quantity: "1", unit_price: "" });
@@ -49,7 +50,7 @@ export default function QuoteFormDialog({ open, onOpenChange, quote, clients, on
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><p className="text-sm font-bold">Servizi offerti</p><Button type="button" variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, items: [...f.items, emptyItem()] }))}><Plus className="mr-1 h-4 w-4" />Aggiungi servizio</Button></div>
             <div className="space-y-3 p-4">
               {form.items.map((item, index) => <div key={index} className="grid grid-cols-[1fr_90px_120px_36px] gap-2"><Input required placeholder="Descrizione servizio" value={item.description} onChange={setItem(index, "description")} /><Input required type="number" min="0.01" step="0.01" placeholder="Qtà" value={item.quantity} onChange={setItem(index, "quantity")} /><Input required type="number" min="0" step="0.01" placeholder="Prezzo €" value={item.unit_price} onChange={setItem(index, "unit_price")} /><Button type="button" variant="ghost" disabled={form.items.length === 1} onClick={() => setForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== index) }))}><Trash2 className="h-4 w-4 text-rose-500" /></Button></div>)}
-              <div className="flex justify-end border-t border-slate-100 pt-3 text-sm"><div className="w-52 space-y-1"><p className="flex justify-between"><span>Imponibile</span><b>{subtotal.toFixed(2)} €</b></p><p className="flex justify-between text-base"><span>Totale</span><b>{total.toFixed(2)} €</b></p></div></div>
+              <div className="flex justify-end border-t border-slate-100 pt-3 text-sm"><div className="w-52 space-y-1"><p className="flex justify-between"><span>Imponibile</span><b className="font-num">{eur(subtotal)}</b></p><p className="flex justify-between text-base"><span>Totale</span><b className="font-num">{eur(total)}</b></p></div></div>
             </div>
           </div>
           <Field label="Note"><Textarea value={form.notes} onChange={set("notes")} placeholder="Condizioni, tempi o note aggiuntive" /></Field>

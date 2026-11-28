@@ -26,10 +26,10 @@ export function UserAvatar({ name, url, size = "md", className, testId }) {
 export function PageHeader({ title, subtitle, actions, eyebrow }) {
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between rise">
-      <div>
+      <div className="min-w-0">
         {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">{eyebrow}</p>}
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl" data-testid="page-title">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-sm text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="mt-2 max-w-2xl truncate text-sm text-slate-500" title={subtitle}>{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

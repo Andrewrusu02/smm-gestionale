@@ -91,7 +91,8 @@ def title_of(obj) -> str:
     if isinstance(obj, Client):
         return obj.name
     if isinstance(obj, Payment):
-        return obj.description or f"Pagamento di € {obj.amount:.2f}"
+        from services import eur
+        return obj.description or f"Pagamento di {eur(obj.amount)}"
     if isinstance(obj, Quote):
         return obj.number
     if isinstance(obj, WorkLog):

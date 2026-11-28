@@ -62,7 +62,7 @@ export default function Leads() {
 
   return (
     <div data-testid="leads-page">
-      <PageHeader eyebrow="CRM" title="Lead & appuntamenti" subtitle="Meeting commerciali con potenziali clienti. Gli appuntamenti compaiono nel calendario come Meeting e si sincronizzano con Google Calendar."
+      <PageHeader eyebrow="CRM" title="Lead & appuntamenti" subtitle="Potenziali clienti e appuntamenti, sincronizzati con il calendario."
         actions={<Button onClick={() => setDialog({ open: true, lead: null })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-lead-button"><Plus className="mr-2 h-4 w-4" />Nuovo lead</Button>} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Meeting in arrivo" value={stats.upcoming} icon={CalendarClock} testId="leads-kpi-upcoming" />

@@ -182,7 +182,7 @@ export default function CalendarPage() {
 
   return (
     <div data-testid="calendar-page">
-      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti di tutti i clienti, un colore per cliente: ogni contenuto crea il suo lavoro in bacheca."
+      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti di tutti i clienti, un colore per cliente."
         actions={<>
           {isAdmin && <GoogleBadge />}
           {isAdmin && <Button variant="outline" onClick={() => setLeadDialog({ open: true, lead: null, date: format(new Date(), "yyyy-MM-dd") })} data-testid="add-meeting-button"><Users className="mr-2 h-4 w-4" />Nuovo meeting</Button>}

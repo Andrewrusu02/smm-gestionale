@@ -122,7 +122,7 @@ export default function WorkLogs() {
 
   return (
     <div data-testid="worklogs-page">
-      <PageHeader eyebrow="Report team" title="Log lavori" subtitle={isAdmin ? "Tutte le attività registrate dal team: alimentano i costi in dashboard." : "Registra a fine giornata o a fine task cosa hai fatto e quanto tempo ti ha richiesto."} />
+      <PageHeader eyebrow="Report team" title="Log lavori" subtitle={isAdmin ? "Attività registrate dal team: alimentano i costi in dashboard." : "Registra cosa hai fatto e quanto tempo ti ha richiesto."} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[380px_1fr]">
         <LogForm editing={editing} onDone={(saved) => { setEditing(null); if (saved) reload(); }} clients={clients || []} tasks={tasks || []} users={users || []} isAdmin={isAdmin} />
         <div className="space-y-4">

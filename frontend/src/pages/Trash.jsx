@@ -40,7 +40,7 @@ export default function Trash() {
       <PageHeader
         eyebrow="Sicurezza dati"
         title="Cestino"
-        subtitle={`Gli elementi eliminati restano qui per ${data?.retention_days || 30} giorni, poi vengono cancellati definitivamente. Non contano nei totali, nella dashboard e nelle notifiche.`}
+        subtitle={`Elementi eliminati: restano ${data?.retention_days || 30} giorni e non contano nei totali.`}
       />
       {loading && !data ? <Loading /> : !data?.items?.length ? (
         <EmptyState icon={Trash2} title="Il cestino è vuoto" text="Quando elimini clienti, task, contenuti, pagamenti, lavori o preventivi li ritrovi qui." testId="trash-empty" />

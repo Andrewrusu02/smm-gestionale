@@ -119,3 +119,10 @@ def test_db_stats_counts_cent_tasks(tmp_path):
     conn.close()
     out = db_stats.stats(str(path))["tasks_0_01_eur"]
     assert out == {"totale": 3, "per_cliente": {"Rossi": 2, "Bianchi": 1}}
+
+
+def test_eur_format_matches_frontend():
+    from services import eur
+    assert eur(1450.24) == "1.450,24 €"
+    assert eur(0) == "0,00 €" and eur(None) == "0,00 €"
+    assert eur(1234567.891) == "1.234.567,89 €"

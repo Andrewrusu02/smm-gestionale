@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog, Field, NativeSelect } from "@/components/common";
 import { useAuth } from "@/context/AuthContext";
 import { api, errMsg } from "@/lib/api";
-import { eur, PRIORITY, TASK_STATUSES } from "@/lib/constants";
+import { eur, fmtDate, PRIORITY, TASK_STATUSES } from "@/lib/constants";
 
 export const SERVICE_CATEGORIES = [
   ["reel", "Reel"],
@@ -84,7 +84,7 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
       .then(({ data }) => {
         if (!alive) return;
         const x = data[0];
-        setAwayWarning(x ? `${x.user_name} è assente (${x.kind_label.toLowerCase()}${x.start_date === x.end_date ? ` il ${x.start_date.split("-").reverse().join("/")}` : ` dal ${x.start_date.split("-").reverse().join("/")} al ${x.end_date.split("-").reverse().join("/")}`}).` : "");
+        setAwayWarning(x ? `${x.user_name} è assente (${x.kind_label.toLowerCase()}${x.start_date === x.end_date ? ` il ${fmtDate(x.start_date)}` : ` dal ${fmtDate(x.start_date)} al ${fmtDate(x.end_date)}`}).` : "");
       })
       .catch(() => alive && setAwayWarning(""));
     return () => { alive = false; };

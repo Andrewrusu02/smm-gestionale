@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/common";
 import NotificationsBell from "@/components/NotificationsBell";
 import GlobalSearch from "@/components/GlobalSearch";
 import { cn } from "@/lib/utils";
+import { fmtDate, todayISO } from "@/lib/constants";
 
 // Menu laterale raggruppato per sezioni. ADMIN_NAV / EMPLOYEE_NAV restano liste piatte (Impostazioni → pagina iniziale).
 const NAV_ITEMS = {
@@ -122,7 +123,7 @@ export default function AppShell() {
             <Menu className="h-5 w-5" />
           </button>
           <p className="hidden text-sm text-slate-500 md:block" data-testid="topbar-date">
-            {new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            <span className="capitalize">{new Date().toLocaleDateString("it-IT", { weekday: "long" })}</span> {fmtDate(todayISO())}
           </p>
           <div className="flex items-center gap-2">
             <GlobalSearch />

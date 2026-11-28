@@ -24,7 +24,8 @@ def _match(*cols, pattern):
 
 
 def _eur(v):
-    return "€ " + f"{v or 0:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    from services import eur
+    return eur(v)
 
 
 def _d(v):

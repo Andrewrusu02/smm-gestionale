@@ -15,7 +15,7 @@ from security import get_current_user, require_admin
 from trash import soft_delete
 from services import (PACKAGE_KEYS, PACKAGES, client_usage, month_bounds, package_for, period_of,
                       refresh_payment_statuses, shift_period, worklog_cost, billing_group,
-                      is_active_client, is_subscription_work)
+                      is_active_client, is_subscription_work, eur)
 
 router = APIRouter()
 
@@ -616,8 +616,8 @@ def lifetime_totals(_: User = Depends(require_admin), db: Session = Depends(get_
 
 
 def _eur(value: float) -> str:
-    """Importo in formato italiano: € 1.234,50"""
-    return "€ " + f"{value or 0:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    """Importo in formato italiano: 1.234,50 €"""
+    return eur(value)
 
 
 @router.get("/notifications")

@@ -42,7 +42,8 @@ def put_agency(body: AgencyIn, _: User = Depends(require_admin), db: Session = D
 
 
 def _eur(v):
-    return "€ " + f"{v or 0:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    from services import eur
+    return eur(v)
 
 
 def report_data(db, c: Client, year: int, month: int, today: Optional[date] = None):
