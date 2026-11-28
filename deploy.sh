@@ -23,19 +23,22 @@ FRONTEND="smm-gestionale-frontend"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="$HOME/AppData/smm-backup-deploy"
 KEEP_BACKUPS=10
-export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
+# Configurazione del CLIENT docker: cartella dedicata dell'utente.
+# NON usare $HOME/.docker: su ZimaOS /DATA/.docker è la cartella dati del motore Docker
+# (containers, volumes, image) e non va mai toccata.
+DOCKER_CLI_DIR="$HOME/.docker-cli"
 
 say() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 
-# Docker senza sudo se l'utente è nel gruppo docker, altrimenti con sudo (chiede la password).
-if docker info >/dev/null 2>&1; then
-  SUDO=()
-else
-  SUDO=(sudo DOCKER_CONFIG="$DOCKER_CONFIG")
+if [ ! -d "$DOCKER_CLI_DIR" ]; then
+  echo "Creo $DOCKER_CLI_DIR (cartella di configurazione del client docker, di proprietà di $(id -un))"
+  # sudo: $HOME (/DATA) è di root, quindi serve per creare la cartella; proprietario = utente, permessi 700.
+  sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" "$DOCKER_CLI_DIR"
 fi
-dk() { "${SUDO[@]}" docker "$@"; }
-dc() { "${SUDO[@]}" docker compose --env-file "$ENV_FILE" "$@"; }
+# Tutti i comandi docker passano da sudo (sul server docker richiede i permessi di root).
+dk() { sudo DOCKER_CONFIG="$DOCKER_CLI_DIR" docker "$@"; }
+dc() { sudo DOCKER_CONFIG="$DOCKER_CLI_DIR" docker compose --env-file "$ENV_FILE" "$@"; }
 
 [ -f "$ENV_FILE" ] || fail "manca $ENV_FILE nella cartella del progetto (resta solo sul server, non è su GitHub)"
 [ -d .git ] || fail "questa cartella non è un repository Git collegato a GitHub"
@@ -123,7 +126,7 @@ fi
 
 # ------------------------------------------------------------------------------ 4. avvio
 say "4/5 Build e avvio dei container"
-"${SUDO[@]}" docker compose --env-file "$ENV_FILE" up -d --build
+sudo DOCKER_CONFIG="$DOCKER_CLI_DIR" docker compose --env-file "$ENV_FILE" up -d --build
 
 # ------------------------------------------------------------------------------ 5. health
 say "5/5 Attendo che il backend sia healthy (max 2 minuti)"
