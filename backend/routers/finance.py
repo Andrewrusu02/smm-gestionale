@@ -434,8 +434,8 @@ def jobs_report(client_id: Optional[int] = None, user_id: Optional[int] = None,
     expense = round(sum(row["worker_payout"] for row in rows), 2)
     return {
         "rows": rows,
-        "totals": {"revenue": revenue, "expense": expense, "margin": round(revenue - expense, 2),
-                   "subscription_jobs": sum(1 for row in rows if row["billing_group"] == "subscription"),
+        "totals": {"revenue": revenue, "expense": expense, "margin": round(revenue - expense, 2)},
+        "counts": {"subscription_jobs": sum(1 for row in rows if row["billing_group"] == "subscription"),
                    "single_jobs": sum(1 for row in rows if row["billing_group"] == "single_job")},
     }
 

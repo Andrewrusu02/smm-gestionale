@@ -26,7 +26,7 @@ def test_billing_group_and_counts(client, admin_headers):
     report = client.get(f"/api/reports/jobs?year={today.year}&month={today.month}", headers=admin_headers).json()
     groups = sorted(r["billing_group"] for r in report["rows"])
     assert groups == ["single_job", "subscription", "subscription"]
-    assert report["totals"]["subscription_jobs"] == 2 and report["totals"]["single_jobs"] == 1
+    assert report["counts"] == {"subscription_jobs": 2, "single_jobs": 1}
 
     monthly = client.get(f"/api/reports/monthly?year={today.year}&month={today.month}", headers=admin_headers).json()
     assert (monthly["subscription_jobs"], monthly["single_jobs"]) == (2, 1)
