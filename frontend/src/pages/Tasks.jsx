@@ -64,11 +64,6 @@ function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComple
           <CalendarClock className="h-3.5 w-3.5" />{done ? `Completato ${fmtDate(t.completed_at)}` : fmtDate(t.due_date)}
         </span>
         <span className="flex items-center gap-1.5">
-          {!done && canClaim && (
-            <Button size="sm" variant="ghost" onClick={() => onClaim(t)} className="h-6 px-1.5 text-[11px] text-indigo-600 hover:bg-indigo-50" data-testid={`claim-quick-${t.id}`}>
-              <Hand className="mr-1 h-3 w-3" />Prendi
-            </Button>
-          )}
           {!done && (
             <Button size="sm" onClick={() => onComplete(t)} data-testid={`complete-task-${t.id}`}
               className="h-6 rounded-md bg-emerald-600 px-2 text-[11px] hover:bg-emerald-700 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100">

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import MonthPicker from "@/components/MonthPicker";
 import { Clock, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -127,7 +128,7 @@ export default function WorkLogs() {
         <LogForm editing={editing} onDone={(saved) => { setEditing(null); if (saved) reload(); }} clients={clients || []} tasks={tasks || []} users={users || []} isAdmin={isAdmin} />
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="w-44 bg-white" data-testid="worklog-period-input" />
+            <MonthPicker id="worklog-period" value={period} onChange={setPeriod} testId="worklog-period-input" />
             {isAdmin && (
               <NativeSelect value={userFilter} onChange={(e) => setUserFilter(e.target.value)} className="w-52" data-testid="worklog-user-filter">
                 <option value="">Tutto il team</option>

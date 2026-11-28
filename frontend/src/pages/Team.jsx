@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import MonthPicker from "@/components/MonthPicker";
 import {
   AlertTriangle, CalendarClock, CheckCircle2, Loader2, Pencil, PiggyBank, Plus, Search, Trash2,
   TrendingUp, Undo2, UserCog, Wallet,
@@ -365,10 +366,7 @@ export default function Team() {
         title="Team & compensi"
         subtitle="Quanto devi al team, quanto è costato nel mese e il margine generato."
         actions={<>
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-            <label htmlFor="team-period" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mese</label>
-            <Input id="team-period" type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="h-9 w-40 bg-white" data-testid="team-period-filter" />
-          </div>
+          <MonthPicker id="team-period" value={period} onChange={setPeriod} testId="team-period-filter" />
           <Button onClick={() => setDialog({ open: true, member: null })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-user-button"><Plus className="mr-2 h-4 w-4" />Nuovo membro</Button>
         </>}
       />

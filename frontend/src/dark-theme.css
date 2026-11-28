@@ -58,6 +58,7 @@
 .dark .text-slate-600 { color: #b4c0d0; }
 .dark .text-slate-500 { color: #94a3b8; }
 .dark .text-slate-400 { color: #7f8ea5; }
+.dark .text-slate-300 { color: #4b5a72; } /* es. giorni fuori mese nel calendario */
 .dark .hover\:text-slate-700:hover,
 .dark .hover\:text-slate-800:hover { color: #f1f5f9; }
 
