@@ -87,3 +87,35 @@ def test_migration_009_backfills_list_price(tmp_path, monkeypatch):
     rows = conn.execute("SELECT id, list_price, discount_type, discount_value, price_charged_to_client FROM tasks ORDER BY id").fetchall()
     conn.close()
     assert rows == [(1, 150, None, 0, 150), (2, None, None, 0, 0)]
+
+
+def test_extra_task_without_price_creates_no_payment(client, admin_headers):
+    c = _client(client, admin_headers)
+    r = client.post("/api/tasks", headers=admin_headers, json={
+        "title": "Accordo forfettario", "client_id": c["id"], "category_service": "altro", "no_price": True,
+        "list_price": 50})
+    assert r.status_code == 200, r.text
+    t = r.json()
+    assert t["price_charged_to_client"] == 0 and t["list_price"] is None and t["subscription_included"] is False
+    assert _payments(client, admin_headers, t["id"]) == []
+    # Senza l'opzione il prezzo resta obbligatorio.
+    r = client.post("/api/tasks", headers=admin_headers, json={
+        "title": "X", "client_id": c["id"], "category_service": "altro"})
+    assert r.status_code == 422 and "Senza prezzo" in r.json()["detail"]
+
+
+def test_db_stats_counts_cent_tasks(tmp_path):
+    import db_stats
+    path = tmp_path / "s.db"
+    conn = sqlite3.connect(path)
+    conn.executescript("""
+        CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE tasks (id INTEGER PRIMARY KEY, client_id INTEGER, price_charged_to_client REAL, deleted_at TEXT);
+        INSERT INTO clients VALUES (1, 'Rossi'), (2, 'Bianchi');
+        INSERT INTO tasks VALUES (1, 1, 0.01, NULL), (2, 1, 0.01, NULL), (3, 2, 0.01, NULL), (4, 2, 0.01, '2026-01-01'),
+                                 (5, 2, 10, NULL);
+    """)
+    conn.commit()
+    conn.close()
+    out = db_stats.stats(str(path))["tasks_0_01_eur"]
+    assert out == {"totale": 3, "per_cliente": {"Rossi": 2, "Bianchi": 1}}

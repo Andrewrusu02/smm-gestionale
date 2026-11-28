@@ -108,7 +108,9 @@ docker compose logs -f
   vecchi di 30 giorni vengono cancellati. Da Impostazioni → Backup l'amministratore vede
   l'elenco, crea un backup al volo e lo scarica.
 - Per controllare lo stato: `docker compose exec backend python db_stats.py`
-  (righe per tabella, totali e migrazioni applicate).
+  (righe per tabella, totali e migrazioni applicate). La voce `tasks_0_01_eur` conta i lavori extra
+  salvati a 0,01 € (vecchio modo per aggirare il prezzo obbligatorio), divisi per cliente: non vengono
+  modificati in automatico.
 
 ## Roadmap e Contributi (Call to Action)
 

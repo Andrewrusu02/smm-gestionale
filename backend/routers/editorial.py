@@ -61,6 +61,8 @@ class TaskIn(BaseModel):
     list_price: Optional[float] = Field(default=None, ge=0)
     discount_type: Optional[Literal["percent", "amount"]] = None
     discount_value: float = Field(default=0, ge=0)
+    # Lavoro extra senza prezzo (incluso in un accordo): nessun pagamento viene creato.
+    no_price: bool = False
 
 
 class TaskPatch(BaseModel):
@@ -235,7 +237,9 @@ def _check_assignee(db, user: User, assignee_id):
 def create_task(body: TaskIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _check_assignee(db, user, body.assignee_id)
     client = _client_or_404(db, body.client_id) if body.client_id else None
-    data = body.model_dump(exclude={"status", "activity_type", "subscription_included"})
+    data = body.model_dump(exclude={"status", "activity_type", "subscription_included", "no_price"})
+    if body.no_price:
+        data["price_charged_to_client"], data["list_price"] = 0, None
     _price_fields(data, data)
     if data.get("contract_id"):
         contract = db.get(Contract, data["contract_id"])
@@ -243,8 +247,9 @@ def create_task(body: TaskIn, user: User = Depends(get_current_user), db: Sessio
             raise HTTPException(status_code=422, detail="L'abbonamento selezionato non è attivo per questo cliente")
     credit = task_credit_check(db, client, body.category_service) if client else None
     included = bool(credit and credit["remaining"] > 0)
-    if not included and data["price_charged_to_client"] <= 0:
-        raise HTTPException(status_code=422, detail="Inserisci un prezzo per il Lavoro Extra")
+    if not included and not body.no_price and data["price_charged_to_client"] <= 0:
+        raise HTTPException(status_code=422, detail="Inserisci un prezzo per il Lavoro Extra "
+                                                    "oppure scegli «Senza prezzo / incluso in un accordo»")
     if included:
         data["price_charged_to_client"] = 0
         data["list_price"], data["discount_type"], data["discount_value"] = None, None, 0

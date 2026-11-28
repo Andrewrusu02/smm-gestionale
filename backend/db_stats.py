@@ -30,6 +30,14 @@ def stats(path):
             n, s = conn.execute("SELECT COUNT(*), SUM(worker_expense) FROM work_logs WHERE notes LIKE '%[SALDATO_TEAM]%' "
                                 "OR notes LIKE '%[team-paid]%'").fetchone()
         out["team_paid"] = [n, round(s or 0, 2)]
+    if "tasks" in tables and "clients" in tables:
+        # Lavori extra creati a 0,01 € per aggirare l'obbligo del prezzo (prima dell'opzione "Senza prezzo").
+        rows = conn.execute(
+            "SELECT COALESCE(c.name, '(senza cliente)'), COUNT(*) FROM tasks t LEFT JOIN clients c ON c.id = t.client_id "
+            "WHERE ROUND(t.price_charged_to_client, 2) = 0.01" +
+            (" AND t.deleted_at IS NULL" if column_exists(conn, "tasks", "deleted_at") else "") +
+            " GROUP BY 1 ORDER BY 2 DESC, 1").fetchall()
+        out["tasks_0_01_eur"] = {"totale": sum(n for _, n in rows), "per_cliente": {name: n for name, n in rows}}
     if "schema_migrations" in tables:
         out["migrations"] = [r[0] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY version")]
     conn.close()

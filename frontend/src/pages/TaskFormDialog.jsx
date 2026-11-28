@@ -18,7 +18,7 @@ export const SERVICE_CATEGORIES = [
   ["copywriting_script", "Copywriting / Script"],
   ["altro", "Altro"],
 ];
-const EMPTY = { title: "", description: "", client_id: "", category_service: "", status: "da_fare", priority: "media", assignee_id: "", start_date: "", due_date: "", price_charged_to_client: "", list_price: "", discount_type: "", discount_value: "" };
+const EMPTY = { title: "", description: "", client_id: "", category_service: "", status: "da_fare", priority: "media", assignee_id: "", start_date: "", due_date: "", price_charged_to_client: "", list_price: "", discount_type: "", discount_value: "", no_price: false };
 
 export function computeFinalPrice(listPrice, discountType, discountValue) {
   const base = Number(listPrice) || 0;
@@ -41,6 +41,8 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
       const f = { ...EMPTY, ...Object.fromEntries(Object.entries(task).map(([k, v]) => [k, v ?? ""])) };
       if (f.list_price === "" && task.price_charged_to_client) f.list_price = task.price_charged_to_client;
       if (!task.discount_type) f.discount_value = "";
+      // Lavoro extra salvato senza prezzo (incluso in un accordo).
+      f.no_price = !task.subscription_included && !task.post_id && !Number(task.price_charged_to_client);
       setForm(f);
     } else setForm({ ...EMPTY, client_id: clientId || "" });
   }, [open, task, clientId]);
@@ -96,16 +98,18 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!isIncluded && discountError) return toast.error(discountError);
+    const noPrice = !isIncluded && form.no_price;
+    if (!isIncluded && !noPrice && discountError) return toast.error(discountError);
     setSaving(true);
     const body = {
       title: form.title, description: form.description || null, client_id: form.client_id ? Number(form.client_id) : null,
       category_service: form.category_service || null,
       status: form.status, priority: form.priority, assignee_id: form.assignee_id ? Number(form.assignee_id) : null,
       start_date: form.start_date || null, due_date: form.due_date || null,
-      price_charged_to_client: isIncluded ? 0 : finalPrice,
+      price_charged_to_client: isIncluded || noPrice ? 0 : finalPrice,
     };
-    if (!isIncluded) {
+    if (noPrice && !task) body.no_price = true;
+    if (!isIncluded && !noPrice) {
       body.list_price = Number(form.list_price) || 0;
       body.discount_type = form.discount_type && Number(form.discount_value) > 0 ? form.discount_type : null;
       body.discount_value = body.discount_type ? Number(form.discount_value) : 0;
@@ -159,7 +163,15 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
             {isIncluded ? (
               <Field label="Prezzo al cliente (€)" hint="Incluso nell'abbonamento"><Input type="number" disabled value={0} data-testid="task-price-input" /></Field>
             ) : (
-              <div className="col-span-2 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-3" data-testid="task-pricing">
+              <div className="col-span-2 space-y-3 rounded-xl border border-slate-200 p-3" data-testid="task-pricing">
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="checkbox" checked={Boolean(form.no_price)} onChange={set("no_price")} data-testid="task-no-price-checkbox" />
+                Senza prezzo / incluso in un accordo
+              </label>
+              {form.no_price ? (
+                <p className="text-xs text-slate-500" data-testid="task-no-price-hint">Nessun pagamento verrà creato per questo lavoro.</p>
+              ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Prezzo di listino (€)" hint={form.fromPriceList ? "Dal listino del cliente" : "Entrata da incassare, non il compenso"}>
                   <Input type="number" min={0} step="0.01" required value={form.list_price} onChange={setPrice("list_price")} data-testid="task-list-price-input" />
                 </Field>
@@ -181,6 +193,8 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
                   <p className="text-xs text-slate-500 sm:col-span-3">Il pagamento collegato userà il prezzo finale scontato.</p>
                 )}
               </div>
+              )}
+              </div>
             )}
             {(form.category_service || fromCalendar) && (
               <p className={`col-span-2 rounded-lg px-3 py-2 text-sm font-medium ${isIncluded ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`} data-testid="task-billing-mode">
@@ -188,6 +202,8 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
                   ? "✓ Contenuto del piano editoriale: il credito è già scalato dal calendario."
                   : isIncluded
                   ? `✓ Incluso nell'abbonamento (verrà scalato 1 credito da ${SERVICE_CATEGORIES.find(([key]) => key === form.category_service)?.[1] ?? form.category_service}).`
+                  : form.no_price
+                  ? "Lavoro extra senza prezzo: non verrà creato nessun pagamento."
                   : "⚠ Nessun abbonamento attivo o crediti esauriti per questa categoria. Verrà fatturato come Lavoro Extra."}
               </p>
             )}
