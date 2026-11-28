@@ -44,7 +44,7 @@ export const PRIORITY = {
 };
 
 export const CATEGORIES = {
-  editoriale: { label: "Contenuti editoriali", chip: "bg-indigo-50 text-indigo-800 border-indigo-200", dot: "bg-indigo-500" },
+  editoriale: { label: "Contenuti editoriali", chip: "bg-accent-50 text-accent-800 border-accent-200", dot: "bg-accent-500" },
   sessione: { label: "Sessioni di registrazione", chip: "bg-emerald-50 text-emerald-800 border-emerald-300", dot: "bg-emerald-500" },
   meeting: { label: "Appuntamenti commerciali", chip: "bg-amber-500 text-white border-amber-500", dot: "bg-amber-500" },
 };
@@ -54,7 +54,7 @@ export const MEETING_STYLE = { label: "Meeting", dot: "bg-white", chip: CATEGORI
 
 export const LEAD_STATUS = {
   nuovo: { label: "Nuovo", chip: "bg-slate-100 text-slate-700 border-slate-200" },
-  appuntamento: { label: "Appuntamento fissato", chip: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  appuntamento: { label: "Appuntamento fissato", chip: "bg-accent-50 text-accent-700 border-accent-200" },
   trattativa: { label: "In trattativa", chip: "bg-amber-50 text-amber-800 border-amber-200" },
   convertito: { label: "Convertito", chip: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   perso: { label: "Perso", chip: "bg-rose-50 text-rose-700 border-rose-200" },

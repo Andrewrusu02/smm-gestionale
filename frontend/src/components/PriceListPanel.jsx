@@ -42,7 +42,7 @@ export default function PriceListPanel({ clientId }) {
               onChange={(e) => setPrices((p) => ({ ...p, [key]: e.target.value }))} data-testid={`price-list-${key}`} />
           </label>
         ))}
-        <Button type="submit" size="sm" disabled={busy} className="mt-2 bg-indigo-600 hover:bg-indigo-700" data-testid="price-list-save">
+        <Button type="submit" size="sm" disabled={busy} className="mt-2 bg-accent-600 hover:bg-accent-700" data-testid="price-list-save">
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva listino
         </Button>
       </form>

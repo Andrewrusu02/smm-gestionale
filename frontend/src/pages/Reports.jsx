@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const TYPE_LABEL = { subscription: "Abbonamento", single_job: "Extra" };
 const TYPE_CHIP = {
-  subscription: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  subscription: "border-accent-200 bg-accent-50 text-accent-700",
   single_job: "border-amber-200 bg-amber-50 text-amber-800",
 };
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -73,7 +73,7 @@ export default function Reports() {
 
   return <div data-testid="reports-page">
     <PageHeader eyebrow="Analytics" title="Resoconti" subtitle="Lavori eseguiti nel periodo, con entrate, compensi e margine per cliente."
-      actions={<><button onClick={exportCsv} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold">Esporta CSV</button><button onClick={print} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Stampa</button></>} />
+      actions={<><button onClick={exportCsv} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold">Esporta CSV</button><button onClick={print} className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-semibold text-accent-foreground">Stampa</button></>} />
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <NativeSelect className="w-40" value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Periodo" data-testid="reports-mode">
         <option value="month">Mese</option><option value="year">Anno intero</option><option value="all">Da sempre</option>
@@ -89,7 +89,7 @@ export default function Reports() {
     <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <StatCard label="Entrate dai lavori" value={eur(totals.revenue)} hint={`${counts.single_jobs} extra · ${counts.subscription_jobs} in abbonamento`} icon={Euro} tone="emerald" />
       <StatCard label="Compensi team" value={eur(totals.expense)} icon={Wallet} tone="rose" />
-      <StatCard label="Margine" value={eur(totals.margin)} hint="Entrate − compensi" icon={BarChart3} tone="indigo" />
+      <StatCard label="Margine" value={eur(totals.margin)} hint="Entrate − compensi" icon={BarChart3} tone="accent" />
     </div>
     <Panel title="Lavori effettuati" action={hidden > 0 ? <span className="text-xs text-slate-500">{hidden} lavori a 0 € nascosti</span> : null}>
       {loading && !data ? <p className="py-10 text-center text-slate-500">Caricamento report...</p> : !rows.length ? <EmptyState icon={BarChart3} title="Nessun lavoro nel periodo" /> : (

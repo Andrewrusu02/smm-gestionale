@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const DOT = { high: "bg-rose-500", medium: "bg-amber-500", low: "bg-indigo-400" };
+const DOT = { high: "bg-rose-500", medium: "bg-amber-500", low: "bg-accent-400" };
 
 export default function NotificationsBell() {
   const [items, setItems] = useState([]);

@@ -8,6 +8,7 @@ import QuoteFormDialog from "@/pages/QuoteFormDialog";
 import { api, errMsg, useApi } from "@/lib/api";
 import { eur, fmtDate } from "@/lib/constants";
 import { useUrlParam } from "@/lib/useUrlParam";
+import { accentInfo, currentAccent } from "@/lib/accent";
 
 const STATUS = { bozza: ["Bozza", "bg-slate-100 text-slate-700 border-slate-200"], inviato: ["Inviato", "bg-blue-50 text-blue-700 border-blue-200"], accettato: ["Accettato", "bg-emerald-50 text-emerald-700 border-emerald-200"], rifiutato: ["Rifiutato", "bg-rose-50 text-rose-700 border-rose-200"] };
 
@@ -25,7 +26,7 @@ async function printQuote(q) {
   const rows = q.items.map((i) => `<tr><td>${i.description}</td><td>${i.quantity}</td><td>${eur(i.unit_price)}</td><td>${eur(i.total)}</td></tr>`).join("");
   const w = window.open("", "_blank", "noopener,noreferrer");
   if (!w) { toast.error("Il browser ha bloccato la finestra di stampa"); return; }
-  w.document.write(`<html><head><title>${q.number}</title><style>body{font:14px Arial;color:#172033;max-width:800px;margin:40px auto}h1{color:#4f46e5}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{border-bottom:1px solid #ddd;padding:12px;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:22px}.meta{color:#64748b;line-height:1.8}@media print{body{margin:0}}</style></head><body><h1>Preventivo ${q.number}</h1><div class="meta"><b>Cliente:</b> ${q.client_name}<br><b>Data:</b> ${fmtDate(q.issue_date)}${q.delivery_date ? `<br><b>Consegna prevista:</b> ${fmtDate(q.delivery_date)}` : ""}</div><table><thead><tr><th>Servizio</th><th>Qtà</th><th>Prezzo unitario</th><th>Totale</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Totale: ${eur(q.total)}</p>${q.notes ? `<p><b>Note:</b><br>${q.notes.replace(/\\n/g, "<br>")}</p>` : ""}</body></html>`);
+  w.document.write(`<html><head><title>${q.number}</title><style>body{font:14px Arial;color:#172033;max-width:800px;margin:40px auto}h1{color:${accentInfo(currentAccent()).ink}}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{border-bottom:1px solid #ddd;padding:12px;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:22px}.meta{color:#64748b;line-height:1.8}@media print{body{margin:0}}</style></head><body><h1>Preventivo ${q.number}</h1><div class="meta"><b>Cliente:</b> ${q.client_name}<br><b>Data:</b> ${fmtDate(q.issue_date)}${q.delivery_date ? `<br><b>Consegna prevista:</b> ${fmtDate(q.delivery_date)}` : ""}</div><table><thead><tr><th>Servizio</th><th>Qtà</th><th>Prezzo unitario</th><th>Totale</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Totale: ${eur(q.total)}</p>${q.notes ? `<p><b>Note:</b><br>${q.notes.replace(/\\n/g, "<br>")}</p>` : ""}</body></html>`);
   w.document.close(); w.focus(); w.print();
 }
 
@@ -38,7 +39,7 @@ export default function Quotes() {
   const remove = async (id) => { try { await api.delete(`/quotes/${id}`); toast.success("Preventivo eliminato"); reload(); } catch (e) { toast.error(errMsg(e)); } };
   return <div data-testid="quotes-page">
     <PageHeader eyebrow="Commerciale" title="Preventivi" subtitle="Offerte per i clienti con servizi e consegne, stampabili in PDF."
-      actions={<Button onClick={() => { setEditing(null); setOpen(true); }} className="rounded-xl bg-indigo-600 hover:bg-indigo-700"><Plus className="mr-2 h-4 w-4" />Nuovo preventivo</Button>} />
+      actions={<Button onClick={() => { setEditing(null); setOpen(true); }} className="rounded-xl bg-accent-600 hover:bg-accent-700"><Plus className="mr-2 h-4 w-4" />Nuovo preventivo</Button>} />
     <div className="mb-6 relative max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input className="bg-white pl-9" placeholder="Cerca numero o cliente..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
     {loading ? <Loading /> : list.length === 0 ? <EmptyState icon={FileText} title="Nessun preventivo" text="Crea il primo preventivo e associa i servizi a un cliente." action={<Button variant="outline" onClick={() => setOpen(true)}>Nuovo preventivo</Button>} /> :
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"><div className="divide-y divide-slate-100">

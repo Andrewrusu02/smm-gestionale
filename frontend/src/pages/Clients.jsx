@@ -157,7 +157,7 @@ export default function Clients() {
   return (
     <div data-testid="clients-page">
       <PageHeader eyebrow="Anagrafica" title="Clienti" subtitle="Anagrafiche con abbonamenti, crediti e importi da incassare."
-        actions={<Button onClick={() => setOpen(true)} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-client-button"><Plus className="mr-2 h-4 w-4" />Nuovo cliente</Button>} />
+        actions={<Button onClick={() => setOpen(true)} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-client-button"><Plus className="mr-2 h-4 w-4" />Nuovo cliente</Button>} />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-xl bg-slate-200/60 p-1">

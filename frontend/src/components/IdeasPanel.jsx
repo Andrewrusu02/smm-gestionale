@@ -14,7 +14,7 @@ const STATUS_STYLE = {
   nuova: "border-sky-200 bg-sky-50 text-sky-700",
   approvata: "border-emerald-200 bg-emerald-50 text-emerald-700",
   scartata: "border-slate-200 bg-slate-100 text-slate-500",
-  convertita: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  convertita: "border-accent-200 bg-accent-50 text-accent-700",
 };
 const EMPTY = { title: "", note: "", reference_url: "", status: "nuova" };
 
@@ -81,11 +81,11 @@ export default function IdeasPanel({ clientId, clients }) {
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </NativeSelect>
         )}
-        <Button size="sm" onClick={() => setForm({ ...EMPTY, client_id: activeClient || "" })} className="bg-indigo-600 hover:bg-indigo-700" data-testid="idea-new"><Plus className="mr-1 h-4 w-4" />Idea</Button>
+        <Button size="sm" onClick={() => setForm({ ...EMPTY, client_id: activeClient || "" })} className="bg-accent-600 hover:bg-accent-700" data-testid="idea-new"><Plus className="mr-1 h-4 w-4" />Idea</Button>
       </div>}
     >
       {form && (
-        <form onSubmit={save} className="mb-4 space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3" data-testid="idea-form">
+        <form onSubmit={save} className="mb-4 space-y-2 rounded-xl border border-accent-200 bg-accent-50/50 p-3" data-testid="idea-form">
           {!clientId && (
             <NativeSelect required value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })}>
               <option value="">Cliente…</option>
@@ -104,7 +104,7 @@ export default function IdeasPanel({ clientId, clients }) {
             ) : <span />}
             <div className="flex gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setForm(null)}><X className="mr-1 h-4 w-4" />Annulla</Button>
-              <Button type="submit" size="sm" disabled={busy === "save"} className="bg-indigo-600 hover:bg-indigo-700" data-testid="idea-save">{busy === "save" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salva</Button>
+              <Button type="submit" size="sm" disabled={busy === "save"} className="bg-accent-600 hover:bg-accent-700" data-testid="idea-save">{busy === "save" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salva</Button>
             </div>
           </div>
         </form>
@@ -124,7 +124,7 @@ export default function IdeasPanel({ clientId, clients }) {
                   <p className="text-xs text-slate-500">{!clientId && `${i.client_name} · `}{fmtDate(i.created_at)}</p>
                   {i.note && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{i.note}</p>}
                   {i.reference_url && (
-                    <a href={i.reference_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs font-semibold text-indigo-600 hover:underline">
+                    <a href={i.reference_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs font-semibold text-accent-600 hover:underline">
                       <ExternalLink className="h-3 w-3 shrink-0" /><span className="truncate">{i.reference_url}</span>
                     </a>
                   )}

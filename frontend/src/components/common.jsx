@@ -16,7 +16,7 @@ export function UserAvatar({ name, url, size = "md", className, testId }) {
   return (
     <span
       data-testid={testId}
-      className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-100 font-bold text-indigo-700", AVATAR_SIZES[size], className)}
+      className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-100 font-bold text-accent-700", AVATAR_SIZES[size], className)}
     >
       {url ? <img src={mediaUrl(url)} alt={name ? `Foto di ${name}` : ""} className="h-full w-full object-cover" loading="lazy" /> : initials(name || "")}
     </span>
@@ -27,7 +27,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }) {
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between rise">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">{eyebrow}</p>}
+        {eyebrow && <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent-600">{eyebrow}</p>}
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl" data-testid="page-title">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl truncate text-sm text-slate-500" title={subtitle}>{subtitle}</p>}
       </div>
@@ -36,9 +36,9 @@ export function PageHeader({ title, subtitle, actions, eyebrow }) {
   );
 }
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "indigo", testId, className }) {
+export function StatCard({ label, value, hint, icon: Icon, tone = "accent", testId, className }) {
   const tones = {
-    indigo: "bg-indigo-50 text-indigo-600", emerald: "bg-emerald-50 text-emerald-600",
+    accent: "bg-accent-50 text-accent-600", emerald: "bg-emerald-50 text-emerald-600",
     rose: "bg-rose-50 text-rose-600", amber: "bg-amber-50 text-amber-600", slate: "bg-slate-100 text-slate-600",
   };
   return (
@@ -110,7 +110,7 @@ export function EmptyState({ icon: Icon, title, text, action, testId }) {
 export function Loading() {
   return (
     <div className="flex items-center justify-center py-20" data-testid="loading">
-      <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+      <Loader2 className="h-6 w-6 animate-spin text-accent-600" />
     </div>
   );
 }

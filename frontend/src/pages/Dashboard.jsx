@@ -8,6 +8,7 @@ import { Chip, Loading, PageHeader, Panel, StatCard } from "@/components/common"
 import { useApi } from "@/lib/api";
 import { currentPeriod, eur, eurShort, fmtDate, periodLabel } from "@/lib/constants";
 import { useAuth } from "@/context/AuthContext";
+import { chartAccent, useAccent } from "@/lib/accent";
 import ForecastPanel from "@/components/ForecastPanel";
 import MonthPicker from "@/components/MonthPicker";
 import RemindButton from "@/components/RemindButton";
@@ -33,6 +34,7 @@ function RevenueChart({ series }) {
 }
 
 function ProfitChart({ series }) {
+  const accent = chartAccent(useAccent());
   const data = series.map((s) => ({ ...s, label: periodLabel(s.period) }));
   return (
     <ResponsiveContainer width="100%" height={240}>
@@ -43,7 +45,7 @@ function ProfitChart({ series }) {
         <Tooltip formatter={(v) => eur(v)} contentStyle={tooltipStyle} cursor={{ fill: "#f1f5f9" }} />
         <ReferenceLine y={0} stroke="#94a3b8" />
         <Bar dataKey="utile_reale" name="Utile reale" radius={[6, 6, 0, 0]}>
-          {data.map((d) => <Cell key={d.period} fill={d.utile_reale < 0 ? "#F43F5E" : "#6366F1"} />)}
+          {data.map((d) => <Cell key={d.period} fill={d.utile_reale < 0 ? "#F43F5E" : accent} />)}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
@@ -58,7 +60,7 @@ function Profitability({ rows }) {
       {rows.map((r) => (
         <li key={r.client_id} title={`Canone ${eur(r.canone)} · extra ${eur(r.extra)} · compensi ${eur(r.compensi)}`}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <Link to={`/clienti/${r.client_id}`} className="truncate font-semibold text-slate-800 hover:text-indigo-700">{r.client_name}</Link>
+            <Link to={`/clienti/${r.client_id}`} className="truncate font-semibold text-slate-800 hover:text-accent-700">{r.client_name}</Link>
             <span className={`font-num shrink-0 font-bold ${r.margine < 0 ? "text-rose-600" : "text-slate-900"}`}>{eur(r.margine)}</span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-slate-100">
@@ -85,7 +87,7 @@ function Leaderboard({ rows }) {
               <span className="font-num text-slate-500">{r.completed_month} task</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-indigo-500 transition-all duration-700" style={{ width: `${(r.completed_month / max) * 100}%` }} />
+              <div className="h-full rounded-full bg-accent-500 transition-all duration-700" style={{ width: `${(r.completed_month / max) * 100}%` }} />
             </div>
           </div>
         </li>
@@ -133,18 +135,18 @@ export default function Dashboard() {
         <StatCard label={`Fatturato · ${periodLabel(period, true)}`} value={eur(k.fatturato_mese)} hint={`Incassato: ${eur(k.incassato_mese)}`} icon={TrendingUp} tone="emerald" testId="kpi-entrate" />
         <StatCard label="Costi" value={eur(k.costi_mese)} hint={`Compensi ${eur(k.spese_mese)} + spese ${eur(k.spese_generali_mese)}`} icon={TrendingDown} tone="rose" testId="kpi-costi" className="rise-1" />
         <Link to="/spese" className="block" data-testid="kpi-utile-reale-link">
-          <StatCard label="Utile reale" value={eur(k.utile_reale_mese)} hint="Fatturato − costi" icon={Scale} tone={k.utile_reale_mese < 0 ? "rose" : "indigo"} testId="kpi-utile-reale" className="h-full rise-2" />
+          <StatCard label="Utile reale" value={eur(k.utile_reale_mese)} hint="Fatturato − costi" icon={Scale} tone={k.utile_reale_mese < 0 ? "rose" : "accent"} testId="kpi-utile-reale" className="h-full rise-2" />
         </Link>
         <Link to="/pagamenti" className="block" data-testid="kpi-da-incassare-link">
           <StatCard label="Da incassare" value={eur(k.da_incassare)} hint={k.da_incassare_ritardo ? `di cui ${eur(k.da_incassare_ritardo)} in ritardo` : "Nessun ritardo"} icon={k.da_incassare_ritardo ? AlertTriangle : Wallet} tone={k.da_incassare_ritardo ? "rose" : "slate"} testId="kpi-da-incassare" className="h-full rise-3" />
         </Link>
-        {loading && <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/60"><span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" aria-label="Aggiornamento" /></div>}
+        {loading && <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/60"><span className="h-5 w-5 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" aria-label="Aggiornamento" /></div>}
       </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Panel title="Entrate vs costi" className="xl:col-span-2" testId="chart-revenue"><RevenueChart series={data.series} /></Panel>
         <Panel title="Redditività per cliente" action={<span className="text-xs text-slate-500">{periodLabel(period, true)}</span>} testId="chart-profitability"><Profitability rows={data.client_profitability} /></Panel>
         <Panel title="Utile reale mensile" className="xl:col-span-2" testId="chart-profit"><ProfitChart series={data.series} /></Panel>
-        <Panel title="Pagamenti in ritardo" action={<Link to="/pagamenti" className="text-xs font-semibold text-indigo-600 hover:underline" data-testid="dashboard-link-pagamenti">Gestisci</Link>}>
+        <Panel title="Pagamenti in ritardo" action={<Link to="/pagamenti" className="text-xs font-semibold text-accent-600 hover:underline" data-testid="dashboard-link-pagamenti">Gestisci</Link>}>
           <PaymentList items={data.overdue_payments} empty="Nessun pagamento in ritardo." testId="overdue-list" remind />
         </Panel>
         <ForecastPanel />

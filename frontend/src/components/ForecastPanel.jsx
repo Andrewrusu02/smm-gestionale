@@ -6,7 +6,8 @@ import { useApi } from "@/lib/api";
 import { eur, eurShort, periodLabel } from "@/lib/constants";
 
 // Blu = entrate, arancio = uscite: coppia verificata per daltonismo, con una variante per il tema scuro.
-const COLORS = { light: { in: "#2563EB", out: "#EA580C" }, dark: { in: "#3B82F6", out: "#EA580C" } };
+// Entrate in verde come nel resto dell'app (verde = soldi in entrata), uscite in arancione.
+const COLORS = { light: { in: "#10B981", out: "#EA580C" }, dark: { in: "#34D399", out: "#EA580C" } };
 
 const ROWS = [
   { key: "subscriptions", label: "Rate abbonamenti", sign: 1 },

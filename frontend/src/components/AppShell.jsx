@@ -79,7 +79,7 @@ function SidebarBody({ onNavigate }) {
   return (
     <div className="flex h-full flex-col border-r border-[#27272a] bg-[#18181b] text-[#a1a1aa]" data-testid="sidebar">
       <div className="flex h-14 shrink-0 items-center gap-2.5 px-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-sm font-extrabold text-white">S</div>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-600 text-sm font-extrabold text-accent-foreground ring-1 ring-inset ring-white/10">S</div>
         <div className="leading-tight">
           <p className="text-sm font-bold text-[#fafafa]">SMM Gestionale</p>
           <p className="text-[10px] uppercase tracking-widest text-[#71717a]">Agency suite</p>
@@ -107,7 +107,7 @@ function SidebarBody({ onNavigate }) {
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-indigo-400" data-testid="nav-active-bar" />}
+                        {isActive && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-accent-400" data-testid="nav-active-bar" />}
                         <Icon className="h-4 w-4 shrink-0" />
                         <span className="truncate">{label}</span>
                       </>
@@ -150,7 +150,7 @@ export default function AppShell() {
         <SidebarBody />
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-64 border-0 bg-[#18181b] p-0 text-[#a1a1aa] [&>button]:z-10 [&>button]:text-[#a1a1aa] [&>button]:data-[state=open]:bg-transparent [&>button:hover]:text-[#fafafa]">
+        <SheetContent side="left" className="w-64 border-0 bg-[#18181b] p-0 text-[#a1a1aa] [&>button]:z-10 [&>button]:text-[#a1a1aa] [&>button]:ring-offset-[#18181b] [&>button]:data-[state=open]:bg-transparent [&>button:hover]:text-[#fafafa]">
           <SidebarBody onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>

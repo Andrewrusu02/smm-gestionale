@@ -61,7 +61,7 @@ export default function AbsencesPanel() {
           <Field label="Al (compreso)"><Input type="date" required min={form.start_date} value={form.end_date} onChange={set("end_date")} data-testid="absence-end" /></Field>
           <Field label="Nota" className="sm:col-span-2"><Input value={form.note} onChange={set("note")} placeholder="Facoltativa" /></Field>
           <div className="sm:col-span-2">
-            <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700" data-testid="absence-save">
+            <Button type="submit" disabled={busy} className="bg-accent-600 hover:bg-accent-700" data-testid="absence-save">
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}Aggiungi
             </Button>
           </div>

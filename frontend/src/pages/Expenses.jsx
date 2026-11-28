@@ -47,7 +47,7 @@ function ExpenseDialog({ open, onOpenChange, expense, meta, onDone }) {
           <div className="grid grid-cols-2 gap-2 sm:col-span-2">
             {[["recurring", "Ricorrente", Repeat], ["one_off", "Una tantum", Receipt]].map(([key, label, Icon]) => (
               <Button key={key} type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, kind: key }))}
-                className={form.kind === key ? "border-indigo-500 bg-indigo-50 text-indigo-700" : ""} data-testid={`expense-kind-${key}`}>
+                className={form.kind === key ? "border-accent-500 bg-accent-50 text-accent-700" : ""} data-testid={`expense-kind-${key}`}>
                 <Icon className="mr-2 h-4 w-4" />{label}
               </Button>
             ))}
@@ -70,7 +70,7 @@ function ExpenseDialog({ open, onOpenChange, expense, meta, onDone }) {
           {recurring && <Field label="Fino al (facoltativo)" hint="Lascia vuoto se la spesa è ancora attiva"><Input type="date" value={form.end_date} onChange={set("end_date")} data-testid="expense-end-date" /></Field>}
           <Field label="Note" className="sm:col-span-2"><Textarea rows={2} value={form.notes} onChange={set("notes")} /></Field>
           <DialogFooter className="sm:col-span-2">
-            <Button type="submit" disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto" data-testid="expense-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
+            <Button type="submit" disabled={busy} className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto" data-testid="expense-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -99,7 +99,7 @@ export default function Expenses() {
         subtitle="Costi dell'agenzia diversi dai compensi: entrano nell'utile reale."
         actions={<>
           <MonthPicker id="expenses-period" value={period} onChange={setPeriod} testId="expenses-period" />
-          <Button onClick={() => setDialog({ open: true, expense: null })} className="bg-indigo-600 hover:bg-indigo-700" data-testid="expense-new"><Plus className="mr-2 h-4 w-4" />Nuova spesa</Button>
+          <Button onClick={() => setDialog({ open: true, expense: null })} className="bg-accent-600 hover:bg-accent-700" data-testid="expense-new"><Plus className="mr-2 h-4 w-4" />Nuova spesa</Button>
         </>}
       />
       {summary && (

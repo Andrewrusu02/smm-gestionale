@@ -106,7 +106,7 @@ export default function LeadFormDialog({ open, onOpenChange, lead, defaultDate, 
                 <ConfirmDialog testId="delete-lead" title="Eliminare il lead?" description="Verrà rimosso anche l'evento su Google Calendar." onConfirm={remove}
                   trigger={<Button type="button" variant="ghost" className="text-rose-600" data-testid="delete-lead-button"><Trash2 className="mr-2 h-4 w-4" />Elimina</Button>} />
               ) : <span />}
-              <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700" data-testid="lead-form-submit">
+              <Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700" data-testid="lead-form-submit">
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{lead ? "Salva" : "Crea lead"}
               </Button>
             </DialogFooter>

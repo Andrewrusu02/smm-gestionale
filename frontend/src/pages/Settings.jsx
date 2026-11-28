@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Copy, Database, Download, Link2, Loader2, Monitor, Moon, RefreshCw, Sun, Trash2, Unplug, Upload } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, Database, Download, Link2, Loader2, Monitor, Moon, RefreshCw, Sun, Trash2, Unplug, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,103 @@ import AbsencesPanel from "@/components/AbsencesPanel";
 import { useAuth } from "@/context/AuthContext";
 import { api, downloadFile, errMsg, useApi } from "@/lib/api";
 import { fmtBytes, fmtDateTime } from "@/lib/constants";
+import { ACCENT_PRESETS, DEFAULT_ACCENT, accentInfo, applyAccent, normalizeHex } from "@/lib/accent";
 
 const THEMES = [
   { key: "light", label: "Chiaro", icon: Sun },
   { key: "dark", label: "Scuro", icon: Moon },
   { key: "auto", label: "Automatico", icon: Monitor },
 ];
+
+// Colore d'accento: anteprima immediata (applyAccent), salvataggio sul server poco dopo l'ultima modifica.
+function AccentPicker() {
+  const { user, setUser } = useAuth();
+  const saved = normalizeHex(user.accent_color) || DEFAULT_ACCENT;
+  const [color, setColor] = useState(saved);
+  const [hexText, setHexText] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const timer = useRef(null);
+  const pending = useRef(null);
+  const persistRef = useRef(null);
+  // Uscendo dalla pagina con un salvataggio in attesa lo si invia subito.
+  useEffect(() => () => { clearTimeout(timer.current); if (pending.current) persistRef.current(pending.current); }, []);
+  const info = accentInfo(color);
+  const isPreset = ACCENT_PRESETS.some((p) => p.hex === color);
+
+  const persist = async (hex) => {
+    pending.current = null;
+    setSaving(true);
+    try {
+      const { data } = await api.put("/auth/me/preferences", { accent_color: hex });
+      setUser(data);
+      toast.success("Colore d'accento aggiornato");
+    } catch (err) {
+      toast.error(errMsg(err));
+      applyAccent(saved); setColor(saved); setHexText(saved);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const choose = (value, { delay = 0 } = {}) => {
+    const hex = normalizeHex(value);
+    if (!hex) return;
+    setColor(hex); setHexText(hex);
+    applyAccent(hex); // anteprima dal vivo
+    clearTimeout(timer.current);
+    pending.current = null;
+    if (hex === saved) return;
+    pending.current = hex;
+    timer.current = setTimeout(() => persist(hex), delay);
+  };
+  persistRef.current = persist;
+
+  return (
+    <div data-testid="accent-picker">
+      <p className="mb-1 font-semibold">Colore d'accento</p>
+      <p className="mb-3 text-sm text-slate-500">Pulsanti, link, voce attiva del menu, calendario e grafici. Si aggiorna subito.</p>
+      <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Colore d'accento">
+        {ACCENT_PRESETS.map((p) => {
+          const on = p.hex === color;
+          return (
+            <button key={p.hex} type="button" role="radio" aria-checked={on} title={`${p.name} ${p.hex}`} aria-label={p.name}
+              onClick={() => choose(p.hex)} data-testid={`accent-preset-${p.name.toLowerCase()}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ring-offset-white transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${on ? "ring-2 ring-slate-400" : ""}`}
+              style={{ backgroundColor: p.hex, color: accentInfo(p.hex).foreground }}>
+              {on && <Check className="h-4 w-4" />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold hover:bg-slate-50 ${!isPreset ? "border-accent-600" : "border-slate-200"}`}>
+          <input type="color" value={color} onChange={(e) => choose(e.target.value, { delay: 600 })}
+            className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Colore personalizzato" data-testid="accent-custom-input" />
+          Personalizzato
+        </label>
+        <Input value={hexText} maxLength={7} className="w-28 font-num uppercase" aria-label="Codice esadecimale" data-testid="accent-hex-input"
+          onChange={(e) => { setHexText(e.target.value); if (normalizeHex(e.target.value) && e.target.value.replace("#", "").length === 6) choose(e.target.value, { delay: 600 }); }}
+          onBlur={() => setHexText(color)} />
+        <Button type="button" variant="ghost" size="sm" disabled={color === DEFAULT_ACCENT || saving} onClick={() => choose(DEFAULT_ACCENT)} data-testid="accent-reset">
+          Ripristina predefinito
+        </Button>
+        {saving && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+      </div>
+      {info.lowContrast && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="accent-contrast-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Colore poco contrastato sullo sfondo chiaro: per testi e link useremo una variante più scura
+            <span className="ml-1 inline-block h-3 w-3 rounded-sm align-middle" style={{ backgroundColor: info.ink }} /> {info.ink}.</span>
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3" data-testid="accent-preview">
+        <Button type="button" size="sm" className="bg-accent-600 hover:bg-accent-700">Pulsante</Button>
+        <span className="text-sm font-semibold text-accent-600">Link d'esempio</span>
+        <Chip className="border-accent-200 bg-accent-50 text-accent-700">Chip</Chip>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-600">Sottotitolo</span>
+      </div>
+    </div>
+  );
+}
 
 function ProfileTab() {
   const { user, setUser, isAdmin } = useAuth();
@@ -102,8 +193,11 @@ function ProfileTab() {
         <Field label="Email"><Input value={user.email} disabled data-testid="profile-email-input" /></Field>
         <Field label="Nome"><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="profile-name-input" /></Field>
         <Field label="Telefono"><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} data-testid="profile-phone-input" /></Field>
-        <Button type="submit" disabled={busy === "profile"} className="bg-indigo-600 hover:bg-indigo-700" data-testid="profile-save-button">{busy === "profile" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
+        <Button type="submit" disabled={busy === "profile"} className="bg-accent-600 hover:bg-accent-700" data-testid="profile-save-button">{busy === "profile" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
       </form>
+    </Panel>
+    <Panel title="Aspetto" className="max-w-xl">
+      <AccentPicker />
     </Panel>
     <Panel title="Preferenze" className="max-w-xl">
       <p className="mb-4 text-sm text-slate-500">Le preferenze sono salvate nel tuo account e ti seguono su qualsiasi dispositivo.</p>
@@ -114,7 +208,7 @@ function ProfileTab() {
             {THEMES.map(({ key, label, icon: Icon }) => (
               <Button key={key} type="button" variant="outline" disabled={busy === "prefs"}
                 onClick={() => key !== theme && savePrefs({ theme: key }, "Tema aggiornato")}
-                className={theme === key ? "border-indigo-500 bg-indigo-50 text-indigo-700" : ""}
+                className={theme === key ? "border-accent-500 bg-accent-50 text-accent-700" : ""}
                 data-testid={`theme-${key}`}>
                 <Icon className="mr-2 h-4 w-4" />{label}
               </Button>
@@ -158,7 +252,7 @@ function PasswordTab() {
         <Field label="Password attuale"><Input type="password" required value={form.current_password} onChange={set("current_password")} data-testid="current-password-input" /></Field>
         <Field label="Nuova password" hint="Minimo 8 caratteri"><Input type="password" required minLength={8} value={form.new_password} onChange={set("new_password")} data-testid="new-password-input" /></Field>
         <Field label="Conferma nuova password"><Input type="password" required minLength={8} value={form.confirm} onChange={set("confirm")} data-testid="confirm-password-input" /></Field>
-        <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700" data-testid="change-password-button">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Aggiorna password</Button>
+        <Button type="submit" disabled={busy} className="bg-accent-600 hover:bg-accent-700" data-testid="change-password-button">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Aggiorna password</Button>
       </form>
     </Panel>
   );
@@ -209,7 +303,7 @@ function GoogleTab() {
               <Button type="button" variant="outline" size="icon" onClick={() => { navigator.clipboard.writeText(data.redirect_uri); toast.success("Copiato"); }} data-testid="copy-redirect-uri"><Copy className="h-4 w-4" /></Button>
             </div>
           </Field>
-          <Button type="submit" disabled={busy === "save"} className="bg-indigo-600 hover:bg-indigo-700" data-testid="google-save-button">{busy === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva credenziali</Button>
+          <Button type="submit" disabled={busy === "save"} className="bg-accent-600 hover:bg-accent-700" data-testid="google-save-button">{busy === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva credenziali</Button>
         </form>
       </Panel>
       <Panel title="Collegamento Google Calendar" testId="google-connection-panel">
@@ -245,7 +339,7 @@ function GoogleTab() {
 }
 
 const BACKUP_KIND = {
-  auto: { label: "Automatico", chip: "border-indigo-200 bg-indigo-50 text-indigo-700" },
+  auto: { label: "Automatico", chip: "border-accent-200 bg-accent-50 text-accent-700" },
   manuale: { label: "Manuale", chip: "border-emerald-200 bg-emerald-50 text-emerald-700" },
   "pre-migrazione": { label: "Prima di una migrazione", chip: "border-amber-200 bg-amber-50 text-amber-800" },
   altro: { label: "Altro", chip: "border-slate-200 bg-slate-50 text-slate-600" },
@@ -298,7 +392,7 @@ function BackupTab() {
     <Panel
       title="Backup del database"
       testId="backup-panel"
-      action={<Button onClick={backupNow} disabled={busy === "now"} className="bg-indigo-600 hover:bg-indigo-700" data-testid="backup-now-button">
+      action={<Button onClick={backupNow} disabled={busy === "now"} className="bg-accent-600 hover:bg-accent-700" data-testid="backup-now-button">
         {busy === "now" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Database className="mr-2 h-4 w-4" />}Backup ora
       </Button>}
     >
@@ -361,7 +455,7 @@ function AgencyTab() {
         <Field label="Nome dell'agenzia" hint="Compare nell'intestazione dei report PDF per i clienti.">
           <Input required value={name} onChange={(e) => setName(e.target.value)} data-testid="agency-name-input" />
         </Field>
-        <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700" data-testid="agency-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
+        <Button type="submit" disabled={busy} className="bg-accent-600 hover:bg-accent-700" data-testid="agency-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
       </form>
     </Panel>
   );

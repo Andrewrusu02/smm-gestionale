@@ -56,7 +56,7 @@ export default function VideoScriptDialog({ open, onOpenChange, clients, script,
           <Field label="Note tecniche, location, attrezzatura"><Textarea rows={3} value={form.notes} onChange={set("notes")} /></Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
-            <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
+            <Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva</Button>
           </DialogFooter>
         </form>
       </DialogContent>

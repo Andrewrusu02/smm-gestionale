@@ -89,7 +89,7 @@ function LogForm({ editing, onDone, clients, tasks, users, isAdmin }) {
           <Field label={form.mode === "ore" ? "Ore *" : "Ore (facoltative)"}><Input type="number" step="0.25" min={0} max={24} required={form.mode === "ore"} value={form.hours} onChange={set("hours")} data-testid="worklog-hours-input" /></Field>
           {form.mode === "prestazione" && <Field label="Importo (€) *"><Input type="number" step="0.01" min={0} required value={form.fixed_cost} onChange={set("fixed_cost")} data-testid="worklog-cost-input" /></Field>}
         </div>
-        <Button type="submit" disabled={saving} className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="log-hours-submit-button">
+        <Button type="submit" disabled={saving} className="w-full rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="log-hours-submit-button">
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{editing ? "Salva modifiche" : "Registra"}
         </Button>
       </form>
@@ -156,7 +156,7 @@ export default function WorkLogs() {
                 </TableHeader>
                 <TableBody>
                   {logs.map((l) => (
-                    <TableRow key={l.id} data-testid={`worklog-row-${l.id}`} className={cn(editing?.id === l.id && "bg-indigo-50/50")}>
+                    <TableRow key={l.id} data-testid={`worklog-row-${l.id}`} className={cn(editing?.id === l.id && "bg-accent-50/50")}>
                       <TableCell className="font-num whitespace-nowrap text-xs">{fmtDate(l.date)}</TableCell>
                       {isAdmin && <TableCell className="text-sm font-medium">{l.user_name}</TableCell>}
                       <TableCell className="text-sm">{l.client_name || "—"}</TableCell>

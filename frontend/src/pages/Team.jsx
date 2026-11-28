@@ -59,7 +59,7 @@ export function WorkLogDialog({ open, onOpenChange, log, clients, onDone }) {
         <input type="checkbox" checked={!!form.team_paid} onChange={(e) => setForm((f) => ({ ...f, team_paid: e.target.checked }))} />
         Compenso già saldato al collaboratore
       </label>
-      <DialogFooter className="sm:col-span-2"><Button disabled={busy} type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva modifiche</Button></DialogFooter>
+      <DialogFooter className="sm:col-span-2"><Button disabled={busy} type="submit" className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva modifiche</Button></DialogFooter>
     </form>
   </DialogContent></Dialog>;
 }
@@ -108,7 +108,7 @@ function UserDialog({ open, onOpenChange, member, onDone }) {
           <Field label="Telefono"><Input value={form.phone} onChange={set("phone")} data-testid="user-phone-input" /></Field>
           {member && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={!!form.active} onChange={set("active")} data-testid="user-active-checkbox" />Account attivo</label>}
           <DialogFooter className="sm:col-span-2">
-            <Button type="submit" disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto" data-testid="user-form-submit">
+            <Button type="submit" disabled={busy} className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto" data-testid="user-form-submit">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{member ? "Salva" : "Crea account"}
             </Button>
           </DialogFooter>
@@ -126,7 +126,7 @@ function MemberCard({ member, selected, isSelf, onSelect, onEdit, onRemove, peri
     <div
       role="button" tabIndex={0}
       onClick={onSelect} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect()}
-      className={`group flex cursor-pointer flex-col rounded-2xl border bg-white p-4 shadow-sm transition-all hover:shadow-md ${selected ? "border-indigo-500 ring-2 ring-indigo-100" : "border-slate-200/80"} ${member.active ? "" : "opacity-60"}`}
+      className={`group flex cursor-pointer flex-col rounded-2xl border bg-white p-4 shadow-sm transition-all hover:shadow-md ${selected ? "border-accent-500 ring-2 ring-accent-100" : "border-slate-200/80"} ${member.active ? "" : "opacity-60"}`}
       data-testid={`team-row-${member.id}`}
     >
       <div className="flex items-start gap-3">
@@ -135,7 +135,7 @@ function MemberCard({ member, selected, isSelf, onSelect, onEdit, onRemove, peri
           <p className="truncate font-semibold text-slate-900">{member.name}</p>
           <p className="truncate text-xs text-slate-500">{member.job_title || member.email}</p>
           <div className="mt-1.5 flex flex-wrap gap-1">
-            <Chip className={member.role === "admin" ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-slate-200 bg-slate-50 text-slate-600"}>{member.role === "admin" ? "Admin" : "Dipendente"}</Chip>
+            <Chip className={member.role === "admin" ? "border-accent-200 bg-accent-50 text-accent-700" : "border-slate-200 bg-slate-50 text-slate-600"}>{member.role === "admin" ? "Admin" : "Dipendente"}</Chip>
             {!member.active && <Chip className="border-slate-200 bg-slate-100 text-slate-500">Disattivo</Chip>}
             {member.zero_payout_count > 0 && <Chip className="border-amber-200 bg-amber-50 text-amber-700"><AlertTriangle className="h-3 w-3" />{member.zero_payout_count} senza compenso</Chip>}
           </div>
@@ -219,7 +219,7 @@ function CompensationTable({ logs, showMember, selectedIds, onToggleSelect, onTo
               ...rows.map((log) => {
                 const zero = !log.team_paid && (log.worker_payout || 0) <= 0;
                 return (
-                  <tr key={log.id} className={`border-t border-slate-100 align-top transition-colors ${selectedIds.has(log.id) ? "bg-indigo-50/60" : "hover:bg-slate-50/70"}`}>
+                  <tr key={log.id} className={`border-t border-slate-100 align-top transition-colors ${selectedIds.has(log.id) ? "bg-accent-50/60" : "hover:bg-slate-50/70"}`}>
                     <td className="px-3 py-3">
                       {!log.team_paid && <input type="checkbox" aria-label="Seleziona lavoro" checked={selectedIds.has(log.id)} onChange={() => onToggleSelect(log.id)} />}
                     </td>
@@ -367,7 +367,7 @@ export default function Team() {
         subtitle="Quanto devi al team, quanto è costato nel mese e il margine generato."
         actions={<>
           <MonthPicker id="team-period" value={period} onChange={setPeriod} testId="team-period-filter" />
-          <Button onClick={() => setDialog({ open: true, member: null })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-user-button"><Plus className="mr-2 h-4 w-4" />Nuovo membro</Button>
+          <Button onClick={() => setDialog({ open: true, member: null })} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-user-button"><Plus className="mr-2 h-4 w-4" />Nuovo membro</Button>
         </>}
       />
 
@@ -376,7 +376,7 @@ export default function Team() {
         <StatCard label="Da saldare al team" value={eur(totals.pending)} hint={`${totals.pendingCount} lavori aperti · ${owing} collaborator${owing === 1 ? "e" : "i"}`} icon={Wallet} tone={totals.pending ? "amber" : "slate"} testId="team-kpi-pending" />
         <StatCard label={`Costo team · ${periodLabel(period)}`} value={eur(totals.cost)} hint={`${totals.jobs} lavori registrati nel mese`} icon={CalendarClock} tone="rose" testId="team-kpi-cost" className="rise-1" />
         <StatCard label="Entrate generate" value={eur(totals.revenue)} hint="Valore fatturato dei lavori del mese" icon={TrendingUp} tone="emerald" testId="team-kpi-revenue" className="rise-2" />
-        <StatCard label="Margine sui lavori extra" value={eur(totals.margin)} hint={`${totals.extraRevenue ? `${Math.round((totals.margin / totals.extraRevenue) * 100)}% delle entrate extra · ` : ""}lavori in abbonamento: ${totals.subJobs}`} icon={PiggyBank} tone="indigo" testId="team-kpi-margin" className="rise-3" />
+        <StatCard label="Margine sui lavori extra" value={eur(totals.margin)} hint={`${totals.extraRevenue ? `${Math.round((totals.margin / totals.extraRevenue) * 100)}% delle entrate extra · ` : ""}lavori in abbonamento: ${totals.subJobs}`} icon={PiggyBank} tone="accent" testId="team-kpi-margin" className="rise-3" />
       </div>
 
       {totals.zero > 0 && (
@@ -390,7 +390,7 @@ export default function Team() {
       <section className="mb-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900">Membri del team</h2>
-          {selectedUser && <button type="button" className="text-xs font-semibold text-indigo-600 hover:underline" onClick={() => setSelectedUser("")}>Mostra tutto il team</button>}
+          {selectedUser && <button type="button" className="text-xs font-semibold text-accent-600 hover:underline" onClick={() => setSelectedUser("")}>Mostra tutto il team</button>}
         </div>
         {loading && !members ? <Loading /> : !team.length ? <EmptyState icon={UserCog} title="Nessun membro" /> : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="team-table">
@@ -431,8 +431,8 @@ export default function Team() {
         </div>
 
         {selectedIds.size > 0 && (
-          <div className="mb-3 flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-indigo-900"><b>{selectedIds.size}</b> selezionati · <span className="font-num font-bold">{eur(selectedTotal)}</span></p>
+          <div className="mb-3 flex flex-col gap-2 rounded-xl border border-accent-200 bg-accent-50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-accent-900"><b>{selectedIds.size}</b> selezionati · <span className="font-num font-bold">{eur(selectedTotal)}</span></p>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>Deseleziona</Button>
               <Button size="sm" disabled={bulkBusy} onClick={settleSelected} className="bg-emerald-600 text-white hover:bg-emerald-700">

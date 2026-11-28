@@ -29,7 +29,7 @@ function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComple
         <div className="min-w-0 flex-1">
           {t.priority === "alta" && <Chip className={cn("mb-1", PRIORITY.alta.chip)} testId={`task-priority-${t.id}`}>Alta</Chip>}
           <button onClick={() => canEdit && onEdit(t)} title={t.description || t.title}
-            className={cn("block w-full text-left text-sm font-semibold leading-snug hover:text-indigo-700", done ? "text-slate-500" : "text-slate-800")} data-testid={`task-title-${t.id}`}>
+            className={cn("block w-full text-left text-sm font-semibold leading-snug hover:text-accent-700", done ? "text-slate-500" : "text-slate-800")} data-testid={`task-title-${t.id}`}>
             {done && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />}{t.title}
           </button>
           <p className="mt-0.5 truncate text-xs text-slate-500">{t.client_name || "Interno"}</p>
@@ -127,7 +127,7 @@ export default function Tasks() {
   return (
     <div data-testid="tasks-page">
       <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Lavori e attività di tutti i clienti: trascina le card per cambiare stato."
-        actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro / attività</Button>} />
+        actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro / attività</Button>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative md:w-72">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -156,7 +156,7 @@ export default function Tasks() {
             return (
               <div key={s.key} onDragOver={(e) => { e.preventDefault(); setOver(s.key); }} onDragLeave={() => setOver(null)} onDrop={drop(s.key)}
                 data-testid={`kanban-column-${s.key.replace("_", "-")}`}
-                className={cn("flex min-h-[520px] flex-col rounded-2xl bg-slate-100/70 p-3 transition-colors", over === s.key && "bg-indigo-50 ring-2 ring-indigo-300")}>
+                className={cn("flex min-h-[520px] flex-col rounded-2xl bg-slate-100/70 p-3 transition-colors", over === s.key && "bg-accent-50 ring-2 ring-accent-300")}>
                 <div className="mb-3 flex items-center justify-between px-1">
                   <span className="flex items-center gap-2 text-sm font-bold text-slate-700"><span className={cn("h-2 w-2 rounded-full", s.bar)} />{s.label}</span>
                   <span className="font-num rounded-md bg-white px-2 py-0.5 text-xs font-bold text-slate-500" data-testid={`kanban-count-${s.key}`}>{col.length}</span>

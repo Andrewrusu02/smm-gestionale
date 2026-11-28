@@ -27,6 +27,23 @@ def test_preferences_are_saved_on_server(client, employee_headers):
     assert (me["theme"], me["home_page"]) == ("dark", "/task")
 
 
+def test_accent_color_preference(client, employee_headers):
+    me = client.get("/api/auth/me", headers=employee_headers).json()
+    assert me["accent_color"] == "#3f3f46"
+    r = client.put("/api/auth/me/preferences", headers=employee_headers, json={"accent_color": "#059669"})
+    assert r.status_code == 200, r.text
+    assert r.json()["accent_color"] == "#059669"
+    client.put("/api/auth/me/preferences", headers=employee_headers, json={"accent_color": "#DB2777", "theme": "dark"})
+    me = client.get("/api/auth/me", headers=employee_headers).json()
+    assert (me["accent_color"], me["theme"]) == ("#db2777", "dark")
+    # null = ripristina il predefinito
+    client.put("/api/auth/me/preferences", headers=employee_headers, json={"accent_color": None})
+    assert client.get("/api/auth/me", headers=employee_headers).json()["accent_color"] == "#3f3f46"
+    for bad in ("rosso", "#12345", "#1234567", "059669", "#gg0000"):
+        assert client.put("/api/auth/me/preferences", headers=employee_headers,
+                          json={"accent_color": bad}).status_code == 422, bad
+
+
 def test_preferences_validation(client, employee_headers):
     assert client.put("/api/auth/me/preferences", headers=employee_headers, json={"theme": "rosa"}).status_code == 422
     assert client.put("/api/auth/me/preferences", headers=employee_headers,

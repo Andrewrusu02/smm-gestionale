@@ -37,6 +37,10 @@ class PreferencesIn(BaseModel):
     theme: Optional[Literal["light", "dark", "auto"]] = None
     home_page: Optional[str] = Field(default=None, max_length=80, pattern=r"^/[a-z0-9/-]*$")
     preferences_migrated: Optional[bool] = None
+    accent_color: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+DEFAULT_ACCENT = "#3f3f46"
 
 
 class AvatarIn(BaseModel):
@@ -106,6 +110,8 @@ def update_preferences(body: PreferencesIn, user: User = Depends(get_current_use
     for key, value in body.model_dump(exclude_unset=True).items():
         if key == "preferences_migrated":
             user.preferences_migrated = bool(value)
+        elif key == "accent_color":
+            user.accent_color = (value or DEFAULT_ACCENT).lower()
         else:
             setattr(user, key, value or None)
     db.commit()

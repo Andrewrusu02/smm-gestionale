@@ -17,7 +17,7 @@ export default function EmployeeHome() {
         eyebrow="La mia giornata"
         title={`Ciao ${user.name}`}
         subtitle="I tuoi task, i contenuti della settimana e i compensi del mese."
-        actions={<Button asChild className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="go-log-button"><Link to="/bacheca"><Clock className="mr-2 h-4 w-4" />Apri Bacheca lavori</Link></Button>}
+        actions={<Button asChild className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="go-log-button"><Link to="/bacheca"><Clock className="mr-2 h-4 w-4" />Apri Bacheca lavori</Link></Button>}
       />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Task in carico" value={data.my_tasks.length} icon={ListTodo} testId="emp-kpi-tasks" />
@@ -26,7 +26,7 @@ export default function EmployeeHome() {
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <MyCompensationPanel />
-        <Panel title="I miei task" action={<Link to="/bacheca" className="text-xs font-semibold text-indigo-600 hover:underline">Apri bacheca</Link>}>
+        <Panel title="I miei task" action={<Link to="/bacheca" className="text-xs font-semibold text-accent-600 hover:underline">Apri bacheca</Link>}>
           {data.my_tasks.length === 0 ? (
             <EmptyState icon={Hand} title="Nessun task in carico" text={`Ci sono ${data.unassigned_count} task disponibili da prendere in carico.`}
               action={<Button asChild variant="outline" size="sm" data-testid="emp-take-tasks"><Link to="/bacheca">Vai alla bacheca</Link></Button>} />

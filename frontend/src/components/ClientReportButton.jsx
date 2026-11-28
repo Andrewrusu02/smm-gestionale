@@ -34,7 +34,7 @@ export default function ClientReportButton({ clientId }) {
         <p className="text-sm font-semibold">Report mensile per il cliente</p>
         <p className="text-xs text-slate-500">Contenuti consegnati, crediti usati e rimasti, lavori extra e prossime uscite.</p>
         <Input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} data-testid="client-report-month" />
-        <Button onClick={download} disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-700" data-testid="client-report-download">
+        <Button onClick={download} disabled={busy} className="w-full bg-accent-600 hover:bg-accent-700" data-testid="client-report-download">
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Scarica PDF
         </Button>
       </PopoverContent>

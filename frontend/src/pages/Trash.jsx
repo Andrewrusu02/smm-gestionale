@@ -7,7 +7,7 @@ import { api, errMsg, useApi } from "@/lib/api";
 import { fmtDate, fmtDateTime } from "@/lib/constants";
 
 const ENTITY_STYLE = {
-  client: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  client: "border-accent-200 bg-accent-50 text-accent-700",
   task: "border-amber-200 bg-amber-50 text-amber-800",
   post: "border-sky-200 bg-sky-50 text-sky-700",
   payment: "border-emerald-200 bg-emerald-50 text-emerald-700",

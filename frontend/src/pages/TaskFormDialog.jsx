@@ -240,7 +240,7 @@ export default function TaskFormDialog({ open, onOpenChange, task, clients, user
               <ConfirmDialog testId="delete-task" title="Eliminare il task?" onConfirm={remove}
                 trigger={<Button type="button" variant="ghost" className="text-rose-600" data-testid="delete-task-button"><Trash2 className="mr-2 h-4 w-4" />Elimina</Button>} />
             ) : <span />}
-            <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700" data-testid="task-form-submit">
+            <Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700" data-testid="task-form-submit">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}              {task ? "Salva" : "Crea attività"}
             </Button>
           </DialogFooter>

@@ -23,27 +23,60 @@ body {
         --card-foreground: 222 47% 11%;
         --popover: 0 0% 100%;
         --popover-foreground: 222 47% 11%;
-        --primary: 243 75% 59%;
-        --primary-foreground: 0 0% 100%;
+        /* --primary, --ring, --highlight: colori pieni (non triple HSL), seguono l'accento */
+        --primary: var(--accent-600);
+        --primary-foreground: var(--accent-foreground);
         --secondary: 210 40% 96%;
         --secondary-foreground: 222 47% 11%;
         --muted: 210 40% 96%;
         --muted-foreground: 215 16% 47%;
-        --accent: 226 100% 97%;
-        --accent-foreground: 243 75% 45%;
+        /* Voci evidenziate di menu, select e calendari (prima "accent" di shadcn) */
+        --highlight: var(--accent-50);
+        --highlight-foreground: var(--accent-700);
         --destructive: 350 89% 52%;
         --destructive-foreground: 0 0% 98%;
         --border: 214 32% 91%;
         --input: 214 32% 88%;
-        --ring: 243 75% 59%;
+        --ring: var(--accent-500);
         --chart-1: 160 84% 39%;
         --chart-2: 0 84% 60%;
-        --chart-3: 239 84% 67%;
+        --chart-3: 239 84% 67%; /* non usato: i grafici leggono l'accento da useAccent() */
         --chart-4: 38 92% 50%;
         --chart-5: 263 70% 50%;
         --radius: 0.75rem;
     }
 }
+
+/*
+ * Colore d'accento scelto dall'utente (Impostazioni → Profilo → Aspetto).
+ * Un solo colore base; le sfumature si ricavano qui con color-mix() verso bianco e verso nero.
+ * --accent-base, --accent-foreground (testo sopra l'accento) e --accent-ink (variante leggibile per testi
+ * e link sul bianco) li imposta lib/accent.js su <html> prima del primo disegno; questi sono i predefiniti.
+ */
+:root {
+    --accent-base: #3f3f46;
+    --accent-foreground: #ffffff;
+    --accent-ink: var(--accent-base);
+    --accent-50: color-mix(in srgb, var(--accent-base) 6%, white);
+    --accent-100: color-mix(in srgb, var(--accent-base) 12%, white);
+    --accent-200: color-mix(in srgb, var(--accent-base) 24%, white);
+    --accent-300: color-mix(in srgb, var(--accent-base) 42%, white);
+    --accent-400: color-mix(in srgb, var(--accent-base) 65%, white);
+    --accent-500: color-mix(in srgb, var(--accent-base) 85%, white);
+    --accent-600: var(--accent-base);
+    --accent-700: color-mix(in srgb, var(--accent-base) 82%, black);
+    --accent-800: color-mix(in srgb, var(--accent-base) 66%, black);
+    --accent-900: color-mix(in srgb, var(--accent-base) 50%, black);
+}
+
+/* Colore poco contrastato sul bianco (es. giallo chiaro): testi e link usano la variante più scura. */
+:root[data-accent-contrast="low"]:not(.dark) .text-accent-500,
+:root[data-accent-contrast="low"]:not(.dark) .text-accent-600,
+:root[data-accent-contrast="low"]:not(.dark) .hover\:text-accent-600:hover { color: var(--accent-ink); }
+:root[data-accent-contrast="low"]:not(.dark) .text-accent-700,
+:root[data-accent-contrast="low"]:not(.dark) .hover\:text-accent-700:hover,
+:root[data-accent-contrast="low"]:not(.dark) .text-accent-800,
+:root[data-accent-contrast="low"]:not(.dark) .text-accent-900 { color: color-mix(in srgb, var(--accent-ink) 82%, black); }
 
 @layer base {
     * {
@@ -53,7 +86,7 @@ body {
         @apply bg-background text-foreground;
     }
     ::selection {
-        @apply bg-indigo-100 text-indigo-900;
+        @apply bg-accent-100 text-accent-900;
     }
 }
 

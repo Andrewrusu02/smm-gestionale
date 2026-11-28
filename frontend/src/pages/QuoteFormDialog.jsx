@@ -54,7 +54,7 @@ export default function QuoteFormDialog({ open, onOpenChange, quote, clients, on
             </div>
           </div>
           <Field label="Note"><Textarea value={form.notes} onChange={set("notes")} placeholder="Condizioni, tempi o note aggiuntive" /></Field>
-          <DialogFooter><Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{quote ? "Salva modifiche" : "Crea preventivo"}</Button></DialogFooter>
+          <DialogFooter><Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{quote ? "Salva modifiche" : "Crea preventivo"}</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

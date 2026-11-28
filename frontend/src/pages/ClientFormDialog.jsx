@@ -9,6 +9,7 @@ import { Field, NativeSelect } from "@/components/common";
 import { api, errMsg } from "@/lib/api";
 import { eur, PACKAGE_STYLE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { currentAccent } from "@/lib/accent";
 
 const EMPTY = {
   name: "", package: null, contact_name: "", email: "", phone: "", vat_number: "",
@@ -87,7 +88,7 @@ export default function ClientFormDialog({ open, onOpenChange, client, prefill, 
       <DialogContent className="mx-4 max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto p-4 sm:p-6" data-testid="client-form-dialog">
         <DialogHeader><DialogTitle>{client ? "Modifica cliente" : form.lead_id ? "Converti lead in cliente" : "Nuovo cliente"}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-5">
-          <p className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3 text-sm text-indigo-800">Cliente neutro: questa scheda contiene solo l'anagrafica. Puoi aggiungere un abbonamento oppure associare lavori singoli dai task.</p>
+          <p className="rounded-xl border border-accent-100 bg-accent-50/60 px-4 py-3 text-sm text-accent-800">Cliente neutro: questa scheda contiene solo l'anagrafica. Puoi aggiungere un abbonamento oppure associare lavori singoli dai task.</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Nome cliente *" className="sm:col-span-2"><Input required value={form.name} onChange={set("name")} data-testid="client-name-input" /></Field>
             <Field label="Referente"><Input value={form.contact_name} onChange={set("contact_name")} data-testid="client-contact-input" /></Field>
@@ -96,7 +97,7 @@ export default function ClientFormDialog({ open, onOpenChange, client, prefill, 
             <Field label="P. IVA / C.F."><Input value={form.vat_number} onChange={set("vat_number")} data-testid="client-vat-input" /></Field>
             <Field label="Colore nel calendario" hint={form.color ? "Scelto a mano" : "Assegnato in automatico"}>
               <div className="flex items-center gap-2">
-                <input type="color" value={form.color || client?.display_color || "#6366f1"} onChange={set("color")}
+                <input type="color" value={form.color || client?.display_color || currentAccent()} onChange={set("color")}
                   className="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" aria-label="Colore del cliente" data-testid="client-color-input" />
                 {form.color && <Button type="button" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, color: "" }))} data-testid="client-color-reset">Automatico</Button>}
               </div>
@@ -128,7 +129,7 @@ export default function ClientFormDialog({ open, onOpenChange, client, prefill, 
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
-            <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700" data-testid="client-form-submit">
+            <Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700" data-testid="client-form-submit">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{client ? "Salva modifiche" : "Crea cliente"}
             </Button>
           </DialogFooter>

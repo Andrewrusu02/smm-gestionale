@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, TOKEN_KEY } from "@/lib/api";
 import { applyTheme, clearLegacyPreferences, legacyPreferences } from "@/lib/theme";
+import { applyAccent } from "@/lib/accent";
 
 export const HOME_REDIRECT_KEY = "smm_home_redirected";
 
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
     setUserState(next);
     // Senza un tema scelto sul server resta quello già applicato (l'ultimo usato in questo browser).
     if (next?.theme) applyTheme(next.theme);
+    if (next?.accent_color) applyAccent(next.accent_color);
   }, []);
 
   const accept = useCallback(async (data) => {

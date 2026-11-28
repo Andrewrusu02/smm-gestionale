@@ -56,7 +56,7 @@ export default function SingleJobDialog({ open, onOpenChange, clients, users, cl
           </NativeSelect></Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
-            <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700" data-testid="single-job-submit">
+            <Button type="submit" disabled={saving} className="bg-accent-600 hover:bg-accent-700" data-testid="single-job-submit">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Crea lavoro e task
             </Button>
           </DialogFooter>

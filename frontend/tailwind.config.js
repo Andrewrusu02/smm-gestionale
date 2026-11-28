@@ -1,4 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// Colori definiti come colore pieno in una variabile CSS: color-mix permette comunque le opacità (bg-accent-600/20).
+const cssVar = (name) => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`;
+const ACCENT_SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+
 module.exports = {
     // `overline` is a Tailwind utility; without this an app's own eyebrow-label class draws a line above the text.
     blocklist: ["overline"],
@@ -26,8 +30,8 @@ module.exports = {
           foreground: 'hsl(var(--popover-foreground))'
         },
         primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))'
+          DEFAULT: cssVar('--primary'),
+          foreground: cssVar('--primary-foreground')
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
@@ -37,9 +41,16 @@ module.exports = {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))'
         },
+        // Colore d'accento dell'utente: bg-accent-600, text-accent-600, ring-accent-500, ...
         accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))'
+          DEFAULT: cssVar('--accent-600'),
+          foreground: cssVar('--accent-foreground'),
+          ...Object.fromEntries(ACCENT_SHADES.map((n) => [n, cssVar(`--accent-${n}`)]))
+        },
+        // Sfondo delle voci evidenziate in menu/select/calendario (era "accent" di shadcn).
+        highlight: {
+          DEFAULT: cssVar('--highlight'),
+          foreground: cssVar('--highlight-foreground')
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
@@ -47,7 +58,7 @@ module.exports = {
         },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
+        ring: cssVar('--ring'),
         chart: {
           '1': 'hsl(var(--chart-1))',
           '2': 'hsl(var(--chart-2))',

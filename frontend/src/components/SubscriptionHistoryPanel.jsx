@@ -4,7 +4,7 @@ import { eur, fmtDate } from "@/lib/constants";
 
 const EVENT_STYLE = {
   start: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  renewal: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  renewal: "border-accent-200 bg-accent-50 text-accent-700",
   package_change: "border-purple-200 bg-purple-50 text-purple-700",
   price_change: "border-amber-200 bg-amber-50 text-amber-800",
   stop: "border-rose-200 bg-rose-50 text-rose-700",

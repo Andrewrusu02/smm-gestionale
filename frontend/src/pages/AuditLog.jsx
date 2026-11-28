@@ -10,7 +10,7 @@ const ACTION_STYLE = {
   create: "border-emerald-200 bg-emerald-50 text-emerald-700",
   update: "border-sky-200 bg-sky-50 text-sky-700",
   delete: "border-rose-200 bg-rose-50 text-rose-700",
-  restore: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  restore: "border-accent-200 bg-accent-50 text-accent-700",
   purge: "border-rose-200 bg-rose-100 text-rose-800",
 };
 

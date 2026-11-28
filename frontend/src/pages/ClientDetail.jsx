@@ -89,7 +89,7 @@ export default function ClientDetail() {
                 <span className="font-num text-2xl font-bold">{eur(c.balance)}</span>
                 <span className="text-xs text-slate-500">da saldare · totale {eur(c.total_amount)} · pagato {eur(c.paid_amount)}</span>
               </div>
-              <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800">
+              <p className="mt-3 rounded-lg bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">
                 Crediti lavori da incassare: {eur(c.work_revenue_balance ?? c.balance)}
               </p>
             </Panel>
@@ -123,7 +123,7 @@ export default function ClientDetail() {
             {!c.work_logs?.length ? <p className="text-sm text-slate-500">Nessun lavoro concluso.</p> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase text-slate-500"><th className="p-2">Data</th><th className="p-2">Attività</th><th className="p-2">Operatore</th><th className="p-2 text-right">Entrata</th><th className="p-2 text-right">Compenso</th><th className="p-2 text-right">Margine</th><th /></tr></thead><tbody>{c.work_logs.map((log) => <tr key={log.id} className="border-b border-slate-100"><td className="p-2">{fmtDate(log.date)}</td><td className="p-2">{log.task_title}</td><td className="p-2">{log.user_name || "—"}</td><td className="p-2 text-right">{eur(log.client_revenue)}</td><td className="p-2 text-right">{eur(log.worker_payout)}</td><td className="p-2 text-right font-bold">{eur(log.margin)}</td><td className="p-2 text-right"><Button size="icon" variant="ghost" onClick={() => setLogEdit(log)}><Pencil className="h-4 w-4" /></Button><ConfirmDialog title="Eliminare il lavoro?" onConfirm={async () => { try { await api.delete(`/work-logs/${log.id}`); toast.success("Lavoro eliminato"); reload(); } catch (e) { toast.error(errMsg(e)); } }} trigger={<Button size="icon" variant="ghost"><Trash2 className="h-4 w-4 text-rose-500" /></Button>} /></td></tr>)}</tbody></table></div>}
           </Panel>
           <IdeasPanel clientId={c.id} />
-          <Panel title="Script video" action={<Video className="h-4 w-4 text-indigo-500" />}>
+          <Panel title="Script video" action={<Video className="h-4 w-4 text-accent-500" />}>
             <VideoScripts clientId={c.id} />
           </Panel>
         </div>
@@ -138,7 +138,7 @@ export default function ClientDetail() {
           </Panel>
           <SubscriptionHistoryPanel items={c.subscription_history} />
           <PriceListPanel clientId={c.id} />
-          <Panel title="Pagamenti" action={<Link to="/pagamenti" className="text-xs font-semibold text-indigo-600 hover:underline">Tutti</Link>}>
+          <Panel title="Pagamenti" action={<Link to="/pagamenti" className="text-xs font-semibold text-accent-600 hover:underline">Tutti</Link>}>
             {!c.payments?.length ? <p className="text-sm text-slate-500">Nessun pagamento.</p> : (
               <ul className="divide-y divide-slate-100" data-testid="client-payments-list">
                 {(c.payments || []).slice(0, 8).map((p) => (

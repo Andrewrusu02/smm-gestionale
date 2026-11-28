@@ -126,7 +126,7 @@ function Editor({ data, scripts, onCancel, onSaved }) {
       </Panel>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}><X className="mr-2 h-4 w-4" />Annulla</Button>
-        <Button type="submit" disabled={busy} className="bg-indigo-600 hover:bg-indigo-700" data-testid="shot-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva shot list</Button>
+        <Button type="submit" disabled={busy} className="bg-accent-600 hover:bg-accent-700" data-testid="shot-save">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva shot list</Button>
       </div>
     </form>
   );
@@ -168,7 +168,7 @@ export default function ShotList() {
       <Link to={`/calendario?date=${data.post.scheduled_at.slice(0, 10)}`} className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />Calendario</Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Shot list · {data.post.client_name}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-accent-600">Shot list · {data.post.client_name}</p>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{data.post.title}</h1>
           <p className="mt-1 text-sm text-slate-500">{fmtDateTime(data.post.scheduled_at)} · {data.post.duration_minutes} min</p>
         </div>
@@ -191,7 +191,7 @@ export default function ShotList() {
             </div>
             {data.video_script && (
               <div className="mt-3 border-t border-slate-100 pt-3">
-                <button type="button" onClick={() => setShowScript((v) => !v)} className="flex items-center gap-2 text-sm font-semibold text-indigo-600" data-testid="shot-script-toggle">
+                <button type="button" onClick={() => setShowScript((v) => !v)} className="flex items-center gap-2 text-sm font-semibold text-accent-600" data-testid="shot-script-toggle">
                   <FileText className="h-4 w-4" />{showScript ? "Nascondi script" : `Script: ${data.video_script.title}`}
                 </button>
                 {showScript && (

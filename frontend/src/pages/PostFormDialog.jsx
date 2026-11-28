@@ -137,7 +137,7 @@ export default function PostFormDialog({ open, onOpenChange, post, defaultDate, 
               </p>
             )}
             {!post && form.content_type && (
-              <p className="flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700" data-testid="auto-task-preview">
+              <p className="flex items-center gap-2 rounded-lg bg-accent-50 px-3 py-2 text-xs text-accent-700" data-testid="auto-task-preview">
                 <Wand2 className="h-4 w-4" />Verrà creato il task "{TASK_PREFIX[form.content_type]} - {clientName}"
               </p>
             )}
@@ -147,7 +147,7 @@ export default function PostFormDialog({ open, onOpenChange, post, defaultDate, 
                 <ConfirmDialog testId="delete-post" title="Eliminare il contenuto?" description="Verrà rimosso anche il task collegato (se non completato) e l'evento su Google Calendar." onConfirm={remove}
                   trigger={<Button type="button" variant="ghost" className="text-rose-600" data-testid="delete-post-button"><Trash2 className="mr-2 h-4 w-4" />Elimina</Button>} />
               ) : <span />}
-              <Button type="submit" disabled={saving || !clients.length} className="bg-indigo-600 hover:bg-indigo-700" data-testid="post-form-submit">
+              <Button type="submit" disabled={saving || !clients.length} className="bg-accent-600 hover:bg-accent-700" data-testid="post-form-submit">
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{post ? "Salva" : "Programma"}
               </Button>
             </DialogFooter>

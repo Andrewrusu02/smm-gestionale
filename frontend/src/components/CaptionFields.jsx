@@ -76,7 +76,7 @@ export default function CaptionFields({ clientId, caption, hashtags, onChange })
       {saveName !== null && (
         <div className="flex gap-2">
           <Input autoFocus value={saveName} onChange={(e) => setSaveName(e.target.value)} placeholder="Nome del set (es. Hashtag base)" className="h-9" />
-          <Button type="button" size="sm" disabled={!saveName.trim()} onClick={saveSet} className="h-9 bg-indigo-600 hover:bg-indigo-700"><Hash className="mr-1 h-3.5 w-3.5" />Salva</Button>
+          <Button type="button" size="sm" disabled={!saveName.trim()} onClick={saveSet} className="h-9 bg-accent-600 hover:bg-accent-700"><Hash className="mr-1 h-3.5 w-3.5" />Salva</Button>
           <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setSaveName(null)}>Annulla</Button>
         </div>
       )}
@@ -90,7 +90,7 @@ export function CaptionView({ caption, hashtags }) {
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 p-3">
       {caption && <p className="whitespace-pre-line text-sm text-slate-700">{caption}</p>}
-      {hashtags && <p className="text-sm font-medium text-indigo-700">{hashtags}</p>}
+      {hashtags && <p className="text-sm font-medium text-accent-700">{hashtags}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {caption && <CopyButton text={caption} label="Copia caption" />}
         {hashtags && <CopyButton text={hashtags} label="Copia hashtag" />}

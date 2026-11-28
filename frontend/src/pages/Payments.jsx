@@ -78,7 +78,7 @@ function EditPaymentDialog({ payment, onClose, onDone }) {
           <Field label="N. fattura"><Input value={form.invoice_number || ""} onChange={set("invoice_number")} /></Field>
           <Field label="Note"><Input value={form.notes || ""} onChange={set("notes")} /></Field>
           <DialogFooter className="sm:col-span-2">
-            <Button type="submit" disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto">
+            <Button type="submit" disabled={busy} className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva
             </Button>
           </DialogFooter>
@@ -130,7 +130,7 @@ function InvoiceDialog({ open, onOpenChange, clients, onDone }) {
           <Field label="Importo (€) *"><Input type="number" step="0.01" min={0} required value={form.amount} onChange={set("amount")} data-testid="invoice-amount-input" /></Field>
           <Field label="Scadenza *"><Input type="date" required value={form.due_date} onChange={set("due_date")} data-testid="invoice-due-input" /></Field>
           <DialogFooter className="sm:col-span-2">
-            <Button type="submit" disabled={busy || !clients.length} className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto" data-testid="invoice-submit">
+            <Button type="submit" disabled={busy || !clients.length} className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto" data-testid="invoice-submit">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registra
             </Button>
           </DialogFooter>
@@ -174,7 +174,7 @@ export default function Payments() {
       <PageHeader eyebrow="Amministrazione" title="Pagamenti" subtitle="Rate degli abbonamenti e fatture dei lavori: prima quelli in ritardo."
         actions={<>
           <AccountantExportDialog />
-          <Button onClick={() => setInvoice(true)} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-invoice-button"><Plus className="mr-2 h-4 w-4" />Nuova fattura</Button>
+          <Button onClick={() => setInvoice(true)} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-invoice-button"><Plus className="mr-2 h-4 w-4" />Nuova fattura</Button>
         </>} />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Da incassare" value={eur(sum.attesa + sum.ritardo)} hint={`di cui ${eur(sum.ritardo)} già scaduti`} icon={Clock} tone="slate" testId="payments-total-pending" />

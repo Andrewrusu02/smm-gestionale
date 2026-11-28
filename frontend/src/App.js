@@ -29,7 +29,7 @@ function Protected({ children, admin }) {
   if (user === null)
     return (
       <div className="flex h-screen items-center justify-center" data-testid="auth-loading">
-        <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+        <Loader2 className="h-6 w-6 animate-spin text-accent-600" />
       </div>
     );
   if (!user) return <Navigate to="/login" replace />;

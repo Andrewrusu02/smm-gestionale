@@ -33,6 +33,7 @@ class User(Base):
     avatar_path = Column(String(255))  # nome del file in /data/avatars
     theme = Column(String(10))  # light | dark | auto (None = non ancora scelto)
     home_page = Column(String(80))
+    accent_color = Column(String(7), nullable=False, default="#3f3f46", server_default="#3f3f46")  # colore d'accento
     preferences_migrated = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=utcnow)
 

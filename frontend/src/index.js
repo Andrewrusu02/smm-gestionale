@@ -5,9 +5,12 @@ import "@/index.css";
 import "@/dark-theme.css";
 import App from "@/App";
 import { applyCachedTheme } from "@/lib/theme";
+import { applyCachedAccent } from "@/lib/accent";
 
 // Applica l'ultimo tema usato prima del primo disegno, così non c'è il lampo chiaro (anche nel login).
 applyCachedTheme();
+// Idem per il colore d'accento: niente lampo del colore predefinito prima che arrivi il profilo.
+applyCachedAccent();
 
 const queryClient = new QueryClient({
   defaultOptions: {

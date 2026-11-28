@@ -59,7 +59,7 @@ export default function AccountantExportDialog() {
               <Field label="Al"><Input type="date" required value={range[1]} onChange={(e) => setRange([range[0], e.target.value])} data-testid="export-to" /></Field>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-700 sm:w-auto" data-testid="export-download">
+              <Button type="submit" disabled={busy} className="w-full bg-accent-600 hover:bg-accent-700 sm:w-auto" data-testid="export-download">
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}Scarica Excel
               </Button>
             </DialogFooter>

@@ -14,13 +14,15 @@ import { api, errMsg, qs, useApi } from "@/lib/api";
 import { CATEGORIES, categoryOf, CONTENT_TYPES, fmtDate, fmtTime, MEETING_STYLE, parseDate } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useUrlParam } from "@/lib/useUrlParam";
+import { useAccent } from "@/lib/accent";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 
 function PostPill({ p, onClick, full, draggable, moving }) {
   const ct = CONTENT_TYPES[p.content_type];
   const delivered = p.status === "consegnato";
-  const color = p.client_color || "#6366F1";
+  const accent = useAccent();
+  const color = p.client_color || accent;
   const tip = [p.client_name, `${ct.label}${p.content_type === "sessione" ? "" : ""}`, p.title, `${fmtDate(p.scheduled_at)} ${fmtTime(p.scheduled_at)}`,
     delivered ? "Consegnato" : null, p.assignee_name ? `Assegnato a ${p.assignee_name}` : null, draggable ? "Trascina su un altro giorno per spostarlo" : null]
     .filter(Boolean).join(" · ");
@@ -186,7 +188,7 @@ export default function CalendarPage() {
         actions={<>
           {isAdmin && <GoogleBadge />}
           {isAdmin && <Button variant="outline" onClick={() => setLeadDialog({ open: true, lead: null, date: format(new Date(), "yyyy-MM-dd") })} data-testid="add-meeting-button"><Users className="mr-2 h-4 w-4" />Nuovo meeting</Button>}
-          {isAdmin && <Button onClick={() => openNew(new Date())} className="rounded-xl bg-indigo-600 hover:bg-indigo-700" data-testid="add-post-button"><Plus className="mr-2 h-4 w-4" />Nuovo contenuto</Button>}
+          {isAdmin && <Button onClick={() => openNew(new Date())} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-post-button"><Plus className="mr-2 h-4 w-4" />Nuovo contenuto</Button>}
         </>} />
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
@@ -215,7 +217,7 @@ export default function CalendarPage() {
             <button key={k} type="button" onClick={() => toggleCat(k)} aria-pressed={on} data-testid={`calendar-category-filter-${k}`}
               title={on ? "Clic per nascondere" : "Clic per mostrare"}
               className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold shadow-sm transition-colors",
-                on ? "border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700" : "border-slate-200 bg-white text-slate-400 line-through decoration-slate-300 hover:text-slate-600")}>
+                on ? "border-accent-600 bg-accent-600 text-accent-foreground hover:bg-accent-700" : "border-slate-200 bg-white text-slate-400 line-through decoration-slate-300 hover:text-slate-600")}>
               {on ? <Check className="h-3.5 w-3.5" /> : <span className={cn("h-2.5 w-2.5 rounded-full opacity-50", t.dot)} />}{t.label}
             </button>
           );
@@ -224,7 +226,7 @@ export default function CalendarPage() {
           <option value="">Tutte le tipologie</option>
           {Object.entries(CONTENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </NativeSelect>
-        {(hiddenCats.length > 0 || typeSel) && <button onClick={() => { setHiddenCats([]); setTypeSel(""); }} className="text-xs font-semibold text-indigo-600" data-testid="calendar-clear-types">Azzera filtri</button>}
+        {(hiddenCats.length > 0 || typeSel) && <button onClick={() => { setHiddenCats([]); setTypeSel(""); }} className="text-xs font-semibold text-accent-600" data-testid="calendar-clear-types">Azzera filtri</button>}
       </div>
       <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="grid min-w-[760px] grid-cols-7 border-b border-slate-100 bg-slate-50/60">
@@ -240,12 +242,12 @@ export default function CalendarPage() {
                 onDragLeave={isAdmin ? () => setDropDay((x) => (x === d.toISOString() ? null : x)) : undefined}
                 onDrop={isAdmin ? (e) => dropOn(e, d) : undefined}
                 className={cn("group border-b border-r border-slate-100 p-1.5 transition-colors", view === "month" ? "min-h-[118px]" : "min-h-[420px]",
-                  isAdmin && "cursor-pointer hover:bg-indigo-50/40", view === "month" && !isSameMonth(d, cursor) && "bg-slate-50/70",
-                  dropDay === d.toISOString() && "bg-indigo-50 ring-2 ring-inset ring-indigo-300")}>
+                  isAdmin && "cursor-pointer hover:bg-accent-50/40", view === "month" && !isSameMonth(d, cursor) && "bg-slate-50/70",
+                  dropDay === d.toISOString() && "bg-accent-50 ring-2 ring-inset ring-accent-300")}>
                 {view === "month" && (
-                  <span className={cn("font-num mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs", isToday(d) ? "bg-indigo-600 font-bold text-white" : isSameMonth(d, cursor) ? "text-slate-700" : "text-slate-300")}>{format(d, "d")}</span>
+                  <span className={cn("font-num mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs", isToday(d) ? "bg-accent-600 font-bold text-accent-foreground" : isSameMonth(d, cursor) ? "text-slate-700" : "text-slate-300")}>{format(d, "d")}</span>
                 )}
-                {view === "week" && isToday(d) && <span className="mb-1 block text-[10px] font-bold uppercase text-indigo-600">Oggi</span>}
+                {view === "week" && isToday(d) && <span className="mb-1 block text-[10px] font-bold uppercase text-accent-600">Oggi</span>}
                 <div className="space-y-1">
                   {items.slice(0, limit).map((e) => e.kind === "post"
                     ? <PostPill key={`p${e.item.id}`} p={e.item} onClick={openPost} full={view === "week"} draggable={isAdmin} moving={movingId === e.item.id} />
