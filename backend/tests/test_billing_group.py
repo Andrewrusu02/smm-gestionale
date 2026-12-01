@@ -83,8 +83,12 @@ def test_dashboard_month_kpis_and_profitability(client, admin_headers):
     k, cur = dash["kpi"], dash["series"][-1]
     assert cur["abbonamenti"] == 300 and cur["lavori_singoli"] == 150 and k["fatturato_mese"] == 450
     assert k["costi_mese"] == 60 and k["utile_reale_mese"] == 390
-    # Solo la rata dell'abbonamento scade nel mese: quella del lavoro extra senza scadenza è a +30 giorni.
-    assert k["da_incassare"] == 300 and k["da_incassare_ritardo"] == 0
+    # La rata dell'abbonamento scade nel mese; quella del lavoro extra senza scadenza è a +30 giorni, quindi conta
+    # solo se +30 giorni cade ancora nello stesso mese (es. il 1° di un mese di 31 giorni).
+    from datetime import timedelta
+    extra_due = date.today() + timedelta(days=30)
+    same_month = (extra_due.year, extra_due.month) == (date.today().year, date.today().month)
+    assert k["da_incassare"] == 300 + (150 if same_month else 0) and k["da_incassare_ritardo"] == 0
     row = next(r for r in dash["client_profitability"] if r["client_id"] == c["id"])
     assert (row["canone"], row["extra"], row["compensi"], row["margine"]) == (300, 150, 60, 390)
     life = client.get("/api/reports/lifetime", headers=h).json()
