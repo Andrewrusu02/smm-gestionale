@@ -13,7 +13,7 @@ from database import get_db
 from google_sync import get_setting, set_setting
 from models import Client, Post, Task, User
 from security import get_current_user, require_admin
-from services import CONTENT_TYPES, client_usage, month_bounds, package_for
+from services import CONTENT_TYPES, billing_mode_of, client_usage, month_bounds, package_for
 
 router = APIRouter()
 MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
@@ -52,8 +52,11 @@ def report_data(db, c: Client, year: int, month: int, today: Optional[date] = No
     s_dt, e_dt = datetime.combine(start, time.min), datetime.combine(end + timedelta(days=1), time.min)
     delivered = db.query(Post).filter(Post.client_id == c.id, Post.status == "consegnato",
                                       Post.scheduled_at >= s_dt, Post.scheduled_at < e_dt).order_by(Post.scheduled_at).all()
+    # Lavori extra (con prezzo), anche quelli con un contenuto nel calendario.
     extras = [t for t in db.query(Task).filter(Task.client_id == c.id, Task.subscription_included.is_(False),
-                                               Task.post_id.is_(None), Task.price_charged_to_client > 0).all()
+                                               Task.price_charged_to_client > 0).all()
+              if billing_mode_of(t) == "extra"]
+    extras = [t for t in extras
               if (t.completed_at and s_dt <= t.completed_at < e_dt) or (not t.completed_at and t.due_date and start <= t.due_date <= end)]
     extras.sort(key=lambda t: (t.completed_at or datetime.combine(t.due_date, time.min)))
     horizon = max(today, end)

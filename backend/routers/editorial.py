@@ -6,19 +6,21 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import get_db
 from google_sync import delete_event, push_post
-from models import Client, Contract, Payment, Post, Task, User, WorkLog
+from models import Client, Contract, Post, Task, User, WorkLog
 from security import get_current_user, require_admin
 from avatars import avatar_url
 from trash import soft_delete
 from absences import task_availability_warning
-from services import (CREDITS_EXHAUSTED_MSG, apply_task_status, credit_check, final_price, normalize_hashtags,
-                      sync_task_for_post, task_credit_check, task_dict, client_color)
+from services import (apply_task_status, billing_mode_of, task_credit_check, task_dict, client_color)
+from job_service import (check_assignee, check_included, ensure_task_for_post, follow_due_date, move_publish, price_fields,
+                  save_job, sync_payments, unpaid_payments)
 
 router = APIRouter()
 ContentType = Literal["reel", "storia", "carosello", "grafica", "post", "sessione"]
 TaskStatus = Literal["da_fare", "in_corso", "in_revisione", "completato"]
 Priority = Literal["bassa", "media", "alta"]
 ServiceCategory = Literal["reel", "carosello", "grafica", "sessione", "copywriting_script", "altro"]
+BillingMode = Literal["incluso", "extra", "gratuito"]
 
 
 class PostIn(BaseModel):
@@ -34,13 +36,6 @@ class PostIn(BaseModel):
 
 
 POST_OPTIONAL = {"caption", "hashtags"}
-
-
-def _apply_post_extras(p, body):
-    if "caption" in body.model_fields_set:
-        p.caption = (body.caption or "").strip() or None
-    if "hashtags" in body.model_fields_set:
-        p.hashtags = normalize_hashtags(body.hashtags)
 
 
 class TaskIn(BaseModel):
@@ -63,6 +58,8 @@ class TaskIn(BaseModel):
     discount_value: float = Field(default=0, ge=0)
     # Lavoro extra senza prezzo (incluso in un accordo): nessun pagamento viene creato.
     no_price: bool = False
+    # Fatturazione esplicita (nuovo); se assente vale la regola di prima (incluso se ci sono crediti).
+    billing_mode: Optional[BillingMode] = None
 
 
 class TaskPatch(BaseModel):
@@ -82,6 +79,7 @@ class TaskPatch(BaseModel):
     list_price: Optional[float] = Field(default=None, ge=0)
     discount_type: Optional[Literal["percent", "amount"]] = None
     discount_value: Optional[float] = Field(default=None, ge=0)
+    billing_mode: Optional[BillingMode] = None
 
 
 def post_out(p: Post):
@@ -93,6 +91,14 @@ def post_out(p: Post):
     d["task_status"] = t.status if t else None
     d["assignee_name"] = t.assignee.name if t and t.assignee else None
     d["assignee_avatar_url"] = avatar_url(t.assignee) if t and t.assignee else None
+    # Dati del lavoro collegato (stessa fatturazione per contenuto e task).
+    d["post_id"] = p.id
+    d["publish_at"] = d["scheduled_at"]
+    d["assignee_id"] = t.assignee_id if t else None
+    d["billing_mode"] = billing_mode_of(t) if t else "incluso"
+    d["price"] = t.price_charged_to_client if t else 0
+    d["due_date"] = t.due_date.isoformat() if t and t.due_date else None
+    d["task_title"] = t.title if t else None
     return d
 
 
@@ -104,13 +110,12 @@ def task_out(t: Task):
     d["assignee_avatar_url"] = avatar_url(t.assignee) if t.assignee else None
     d["post_scheduled_at"] = t.post.scheduled_at.isoformat() if t.post else None
     d["post_content_type"] = t.post.content_type if t.post else None
+    d["publish_at"] = d["post_scheduled_at"]
+    d["post_title"] = t.post.title if t.post else None
+    d["post_status"] = t.post.status if t.post else None
     active_payments = [p for p in t.payments if p.deleted_at is None]
     d["payment_id"] = active_payments[0].id if active_payments else None
     return d
-
-
-def _naive(dt: datetime) -> datetime:
-    return dt.replace(tzinfo=None, second=0, microsecond=0)
 
 
 def _client_or_404(db, cid):
@@ -118,14 +123,6 @@ def _client_or_404(db, cid):
     if not c:
         raise HTTPException(status_code=404, detail="Cliente non trovato")
     return c
-
-
-def _check_credits(db, c: Client, content_type: str, force: bool, exclude_post_id=None):
-    if not c.package or force:
-        return
-    chk = credit_check(db, c, content_type, exclude_post_id)
-    if chk and chk["remaining"] <= 0:
-        raise HTTPException(status_code=409, detail={"code": "credits_exhausted", "message": CREDITS_EXHAUSTED_MSG, **chk})
 
 
 @router.get("/posts")
@@ -143,39 +140,38 @@ def list_posts(start: Optional[date] = None, end: Optional[date] = None, client_
     return [post_out(p) for p in q.order_by(Post.scheduled_at).all()]
 
 
+def _post_job_data(body: PostIn) -> dict:
+    """Campi di un contenuto (vecchio formato) per la logica unica dei lavori."""
+    data = {"client_id": body.client_id, "category": body.content_type, "title": body.title,
+            "description": body.description, "publish_at": body.scheduled_at, "duration_minutes": body.duration_minutes}
+    data.update({k: getattr(body, k) for k in POST_OPTIONAL if k in body.model_fields_set})
+    return data
+
+
 @router.post("/posts")
-def create_post(body: PostIn, bg: BackgroundTasks, force: bool = False, _: User = Depends(require_admin), db: Session = Depends(get_db)):
-    c = _client_or_404(db, body.client_id)
-    _check_credits(db, c, body.content_type, force)
-    p = Post(**body.model_dump(exclude={"scheduled_at", *POST_OPTIONAL}), scheduled_at=_naive(body.scheduled_at),
-             cycle_number=c.cycle_number or 1)
-    _apply_post_extras(p, body)
-    db.add(p)
-    db.flush()
-    sync_task_for_post(db, p, c.name)
+def create_post(body: PostIn, bg: BackgroundTasks, force: bool = False, user: User = Depends(require_admin),
+                db: Session = Depends(get_db)):
+    """Vecchia route del calendario: crea un lavoro "incluso" con il suo contenuto (con ``force`` anche oltre i
+    crediti, come prima). Il nuovo frontend usa POST /jobs."""
+    _client_or_404(db, body.client_id)
+    res = save_job(db, user, {**_post_job_data(body), "billing_mode": "incluso"}, strict=False, force=force,
+                   auto_title=True)
     db.commit()
-    bg.add_task(push_post, p.id)
-    return post_out(p)
+    bg.add_task(push_post, res.push_post_id)
+    return post_out(res.task.post)
 
 
 @router.put("/posts/{post_id}")
-def update_post(post_id: int, body: PostIn, bg: BackgroundTasks, force: bool = False, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+def update_post(post_id: int, body: PostIn, bg: BackgroundTasks, force: bool = False, user: User = Depends(require_admin),
+                db: Session = Depends(get_db)):
     p = db.get(Post, post_id)
     if not p:
         raise HTTPException(status_code=404, detail="Contenuto non trovato")
-    c = _client_or_404(db, body.client_id)
-    if body.client_id != p.client_id or body.content_type != p.content_type:
-        _check_credits(db, c, body.content_type, force, p.id)
-    if body.client_id != p.client_id:
-        p.cycle_number = c.cycle_number or 1
-    for k, v in body.model_dump(exclude={"scheduled_at", *POST_OPTIONAL}).items():
-        setattr(p, k, v)
-    _apply_post_extras(p, body)
-    p.scheduled_at = _naive(body.scheduled_at)
-    db.flush()
-    sync_task_for_post(db, p, c.name)
+    _client_or_404(db, body.client_id)
+    t = ensure_task_for_post(db, p)
+    res = save_job(db, user, _post_job_data(body), t, strict=False, force=force, auto_title=bool(t.auto_generated))
     db.commit()
-    bg.add_task(push_post, p.id)
+    bg.add_task(push_post, res.push_post_id)
     return post_out(p)
 
 
@@ -189,7 +185,7 @@ def delete_post(post_id: int, bg: BackgroundTasks, user: User = Depends(require_
     # Un task completato resta (è lavoro fatto) e ritrova il contenuto se questo viene ripristinato.
     linked = []
     if t and t.status != "completato":
-        linked = [t, *db.query(WorkLog).filter(WorkLog.task_id == t.id).all(), *_unpaid(t)]
+        linked = [t, *db.query(WorkLog).filter(WorkLog.task_id == t.id).all(), *unpaid_payments(t)]
     p.google_event_id = None  # al ripristino viene creato un nuovo evento Google
     soft_delete(db, p, user, linked)
     db.commit()
@@ -201,9 +197,19 @@ def delete_post(post_id: int, bg: BackgroundTasks, user: User = Depends(require_
 @router.get("/tasks")
 def list_tasks(status: Optional[str] = None, client_id: Optional[int] = None, assignee_id: Optional[int] = None,
                mine: bool = False, unassigned: bool = False, completed_days: Optional[int] = None,
+               due_from: Optional[date] = None, due_to: Optional[date] = None,
                user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     q = db.query(Task)
-    if completed_days:
+    if due_from or due_to:
+        # Scadenze del calendario: anche i lavori completati (mostrati con la spunta).
+        q = q.filter(Task.due_date.isnot(None))
+        if due_from:
+            q = q.filter(Task.due_date >= due_from)
+        if due_to:
+            q = q.filter(Task.due_date <= due_to)
+        if status:
+            q = q.filter(Task.status.in_(status.split(",")))
+    elif completed_days:
         # Completati negli ultimi N giorni (filtro "Completati ultimi 7 giorni" della bacheca).
         since = datetime.combine(date.today() - timedelta(days=max(1, min(completed_days, 90))), time.min)
         q = q.filter(Task.status == "completato", Task.completed_at >= since)
@@ -223,73 +229,50 @@ def list_tasks(status: Optional[str] = None, client_id: Optional[int] = None, as
     return [task_out(t) for t in tasks]
 
 
-def _unpaid(t: Task):
-    """Rate non incassate di un task: vanno nel cestino insieme al task. Quelle incassate restano."""
-    return [payment for payment in t.payments if payment.status != "saldato" and payment.deleted_at is None]
-
-
-def _check_assignee(db, user: User, assignee_id):
-    if assignee_id is None:
-        return
-    if user.role != "admin" and assignee_id != user.id:
-        raise HTTPException(status_code=403, detail="Puoi assegnare i task solo a te stesso")
-    assignee = db.get(User, int(assignee_id))
-    if not assignee:
-        raise HTTPException(status_code=404, detail="Utente non trovato")
-    if not assignee.active:
-        raise HTTPException(status_code=422, detail="Non puoi assegnare un task a un utente disattivato")
+_unpaid = unpaid_payments
+_check_assignee = check_assignee
 
 
 @router.post("/tasks")
 def create_task(body: TaskIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _check_assignee(db, user, body.assignee_id)
     client = _client_or_404(db, body.client_id) if body.client_id else None
-    data = body.model_dump(exclude={"status", "activity_type", "subscription_included", "no_price"})
-    if body.no_price:
+    data = body.model_dump(exclude={"status", "activity_type", "subscription_included", "no_price", "billing_mode"})
+    if body.no_price or body.billing_mode in ("incluso", "gratuito"):
         data["price_charged_to_client"], data["list_price"] = 0, None
-    _price_fields(data, data)
+    price_fields(data, data)
     if data.get("contract_id"):
         contract = db.get(Contract, data["contract_id"])
         if not client or not contract or contract.client_id != client.id or contract.status != "ACTIVE":
             raise HTTPException(status_code=422, detail="L'abbonamento selezionato non è attivo per questo cliente")
-    credit = task_credit_check(db, client, body.category_service) if client else None
-    included = bool(credit and credit["remaining"] > 0)
-    if not included and not body.no_price and data["price_charged_to_client"] <= 0:
+    if body.billing_mode:
+        mode = body.billing_mode
+        if mode == "incluso":
+            check_included(db, client, body.category_service, strict=False)
+    else:
+        # Regola di prima: incluso se il pacchetto ha crediti per la categoria, altrimenti extra o senza prezzo.
+        credit = task_credit_check(db, client, body.category_service) if client else None
+        mode = "incluso" if credit and credit["remaining"] > 0 else "gratuito" if body.no_price else "extra"
+    if mode == "extra" and data["price_charged_to_client"] <= 0:
         raise HTTPException(status_code=422, detail="Inserisci un prezzo per il Lavoro Extra "
                                                     "oppure scegli «Senza prezzo / incluso in un accordo»")
-    if included:
+    included = mode == "incluso"
+    if mode != "extra":
         data["price_charged_to_client"] = 0
         data["list_price"], data["discount_type"], data["discount_value"] = None, None, 0
+    data["billing_mode"] = mode
     data["subscription_included"] = included
     data["activity_type"] = "SUBSCRIPTION" if included else "SINGLE_JOB"
-    data["cycle_number"] = (client.cycle_number or 1) if included else None
+    data["cycle_number"] = (client.cycle_number or 1) if included and client else None
     t = Task(**data, created_by=user.id, status="da_fare")
     db.add(t)
     db.flush()
-    if t.client_id and t.price_charged_to_client > 0 and not t.subscription_included:
-        db.add(Payment(client_id=t.client_id, task_id=t.id, kind="single_job",
-                       amount=t.price_charged_to_client, description=f"Lavoro: {t.title}",
-                       due_date=t.due_date or date.today() + timedelta(days=30),
-                       period=(t.due_date or date.today()).strftime("%Y-%m"), status="in_attesa"))
+    sync_payments(db, t, user)
     db.commit()
     return task_out_checked(db, t)
 
 
-def _price_fields(source: dict, out: dict):
-    """Listino, sconto e prezzo finale. Senza listino (vecchi client) il prezzo indicato è anche il listino."""
-    if source.get("list_price") is not None:
-        try:
-            out["price_charged_to_client"] = final_price(source["list_price"], source.get("discount_type"),
-                                                         source.get("discount_value") or 0)
-        except ValueError as e:
-            raise HTTPException(status_code=422, detail=str(e))
-        out["list_price"] = source["list_price"]
-        out["discount_type"] = source.get("discount_type") if source.get("discount_value") else None
-        out["discount_value"] = (source.get("discount_value") or 0) if out["discount_type"] else 0
-    else:
-        price = source.get("price_charged_to_client") or 0
-        out["list_price"] = price or None
-        out["discount_type"], out["discount_value"] = None, 0
+_price_fields = price_fields
 
 
 def task_out_checked(db, t: Task):
@@ -326,31 +309,38 @@ def update_task(task_id: int, body: TaskPatch, user: User = Depends(get_current_
             _price_fields({**current, **data}, data)
         else:  # solo il prezzo (form precedenti): diventa anche il listino, senza sconto
             _price_fields({"price_charged_to_client": data["price_charged_to_client"]}, data)
+    mode_before = billing_mode_of(t)
+    old_client_id, old_category = t.client_id, t.category_service
+    explicit_mode = data.pop("billing_mode", None)
     for k, v in data.items():
         setattr(t, k, v)
-    if {"price_charged_to_client", "subscription_included"} & data.keys():
-        billable = bool(t.client_id and t.price_charged_to_client > 0 and not t.subscription_included)
-        unpaid = _unpaid(t)
-        if billable:
-            if unpaid:
-                unpaid[0].amount = t.price_charged_to_client
-                for payment in unpaid[1:]:
-                    soft_delete(db, payment, user)
-            else:
-                db.add(Payment(client_id=t.client_id, task_id=t.id, kind="single_job",
-                               amount=t.price_charged_to_client, description=f"Lavoro: {t.title}",
-                               due_date=t.due_date or date.today() + timedelta(days=30),
-                               period=(t.due_date or date.today()).strftime("%Y-%m"),
-                               status="in_attesa"))
-        else:
-            for payment in unpaid:
-                soft_delete(db, payment, user)
-    if "due_date" in data and t.due_date:
-        # La scadenza del pagamento segue quella del lavoro finché non è incassato.
-        for payment in t.payments:
-            if payment.status != "saldato" and payment.kind == "single_job" and payment.deleted_at is None:
-                payment.due_date = t.due_date
-                payment.period = t.due_date.strftime("%Y-%m")
+    # Fatturazione: esplicita (nuovo) oppure ricavata come prima da prezzo e "incluso nell'abbonamento".
+    if explicit_mode:
+        mode = explicit_mode
+    elif {"price_charged_to_client", "subscription_included"} & data.keys():
+        mode = ("incluso" if t.subscription_included else "extra" if (t.price_charged_to_client or 0) > 0
+                else "gratuito" if mode_before == "extra" else mode_before)
+    else:
+        mode = mode_before
+    if mode == "incluso" and (mode_before != "incluso" or t.client_id != old_client_id
+                              or t.category_service != old_category):
+        client = db.get(Client, t.client_id) if t.client_id else None
+        check_included(db, client, t.category_service, exclude_task_id=t.id, exclude_post_id=t.post_id, strict=False)
+        if client:
+            t.cycle_number = client.cycle_number or 1
+    if mode == "extra" and (t.price_charged_to_client or 0) <= 0:
+        raise HTTPException(status_code=422, detail="Inserisci un prezzo per il Lavoro Extra "
+                                                    "oppure scegli «Senza prezzo / incluso in un accordo»")
+    if mode != "extra" and mode != mode_before:
+        t.price_charged_to_client, t.list_price, t.discount_type, t.discount_value = 0, None, None, 0
+    if mode != mode_before:
+        t.subscription_included = mode == "incluso"
+        t.activity_type = "SUBSCRIPTION" if mode == "incluso" else "SINGLE_JOB"
+    t.billing_mode = mode
+    if explicit_mode or {"price_charged_to_client", "subscription_included"} & data.keys():
+        sync_payments(db, t, user)
+    if "due_date" in data:
+        follow_due_date(t)
     if new_status:
         apply_task_status(t, new_status)
     db.commit()
@@ -435,10 +425,7 @@ def move_post(post_id: int, body: MoveIn, _: User = Depends(require_admin), db: 
     p = db.get(Post, post_id)
     if not p:
         raise HTTPException(status_code=404, detail="Contenuto non trovato")
-    old = p.scheduled_at
-    p.scheduled_at = datetime.combine(body.date, old.time())
-    if p.client:
-        sync_task_for_post(db, p, p.client.name)
+    move_publish(db, p, body.date)
     db.flush()
     google = False
     try:

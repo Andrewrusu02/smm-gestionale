@@ -1,6 +1,6 @@
 import calendar
 from datetime import date, timedelta
-from sqlalchemy import func
+from sqlalchemy import and_, or_
 from models import Client, Payment, Post, Task, utcnow
 
 PACKAGES = {
@@ -126,68 +126,93 @@ def refresh_payment_statuses(db):
     db.commit()
 
 
+BILLING_MODES = ("incluso", "extra", "gratuito")
+
+
+def billing_mode_of(task) -> str | None:
+    """Fatturazione del lavoro. I task senza ``billing_mode`` (creati prima della migrazione 017) la ricavano
+    con la stessa regola della migrazione."""
+    if task is None:
+        return None
+    if task.billing_mode:
+        return task.billing_mode
+    if task.subscription_included or task.post_id:
+        return "incluso"
+    return "extra" if (task.price_charged_to_client or 0) > 0 else "gratuito"
+
+
+def _included_jobs(db, client: Client, content_type=None, exclude_task_id=None, exclude_post_id=None):
+    """Lavori "incluso" del ciclo corrente del cliente, come coppie (tipo, consegnato).
+
+    Regola unica dei crediti, senza doppioni tra un contenuto e il suo task:
+    - un contenuto del calendario conta se il suo task è "incluso" (o se non ha task: dati precedenti);
+    - un task senza contenuto conta se è "incluso" ed è del ciclo corrente.
+    I lavori "extra" e "gratuito" non scalano crediti.
+    """
+    cycle = client.cycle_number or 1
+    posts_q = db.query(Post).filter(Post.client_id == client.id, Post.cycle_number == cycle)
+    if content_type:
+        posts_q = posts_q.filter(Post.content_type == content_type)
+    posts = posts_q.all()
+    linked = {}
+    if posts:
+        for t in db.query(Task).filter(Task.post_id.in_([p.id for p in posts])).all():
+            linked.setdefault(t.post_id, t)
+    out = []
+    for p in posts:
+        t = linked.get(p.id)
+        if p.id == exclude_post_id or (t is not None and t.id == exclude_task_id):
+            continue
+        if t is None or billing_mode_of(t) == "incluso":
+            out.append((p.content_type, p.status == "consegnato"))
+    tasks_q = db.query(Task).filter(
+        Task.client_id == client.id, Task.cycle_number == cycle, Task.post_id.is_(None),
+        or_(Task.billing_mode == "incluso", and_(Task.billing_mode.is_(None), Task.subscription_included.is_(True))))
+    if content_type:
+        tasks_q = tasks_q.filter(Task.category_service == content_type)
+    for t in tasks_q.all():
+        if t.id != exclude_task_id:
+            out.append((t.category_service, t.status == "completato"))
+    return out
+
+
 def client_usage(db, client: Client):
     pkg = package_for(client)
     if not pkg:
         return None
-    rows = db.query(Post.content_type, Post.status, func.count(Post.id)) \
-        .filter(Post.client_id == client.id, Post.cycle_number == (client.cycle_number or 1)) \
-        .group_by(Post.content_type, Post.status).all()
-    task_rows = db.query(Task.category_service, Task.status, func.count(Task.id)) \
-        .filter(Task.client_id == client.id, Task.cycle_number == (client.cycle_number or 1),
-                Task.subscription_included.is_(True)) \
-        .group_by(Task.category_service, Task.status).all()
+    jobs = _included_jobs(db, client)
     limits = pkg["limits"]
     types = [t for t in CUSTOM_TYPES if t in limits and (client.package != "personalizzato" or limits[t] > 0)]
     out = []
     for t in types:
-        used = sum(n for ct, _, n in rows if ct == t) + sum(n for ct, _, n in task_rows if ct == t)
+        used = sum(1 for ct, _ in jobs if ct == t)
         out.append({
             "type": t, "label": CONTENT_TYPES[t], "limit": limits[t], "used": used,
-            "delivered": sum(n for ct, st, n in rows if ct == t and st == "consegnato")
-            + sum(n for ct, st, n in task_rows if ct == t and st == "completato"),
+            "delivered": sum(1 for ct, done in jobs if ct == t and done),
             "remaining": max(limits[t] - used, 0), "over": max(used - limits[t], 0),
         })
     return out
 
 
-def task_credit_check(db, client: Client, category_service: str):
-    pkg = package_for(client)
-    if not pkg or category_service not in pkg["limits"]:
-        return None
-    post_used = db.query(func.count(Post.id)).filter(
-        Post.client_id == client.id,
-        Post.content_type == category_service,
-        Post.cycle_number == (client.cycle_number or 1),
-    ).scalar() or 0
-    task_used = db.query(func.count(Task.id)).filter(
-        Task.client_id == client.id,
-        Task.cycle_number == (client.cycle_number or 1),
-        Task.category_service == category_service,
-        Task.subscription_included.is_(True),
-    ).scalar() or 0
-    limit = pkg["limits"][category_service]
-    return {"limit": limit, "used": post_used + task_used, "remaining": limit - post_used - task_used}
+def included_allowed(client: Client | None, content_type: str | None) -> bool:
+    """Il tipo di lavoro può essere "incluso" solo se il pacchetto del cliente lo prevede (limite > 0)."""
+    pkg = package_for(client) if client else None
+    return bool(pkg and content_type in pkg["limits"] and (pkg["limits"][content_type] or 0) > 0)
 
 
-def credit_check(db, client: Client, content_type: str, exclude_post_id=None):
+def credit_check(db, client: Client, content_type: str, exclude_post_id=None, exclude_task_id=None):
+    """Crediti del tipo indicato nel ciclo corrente (None se il pacchetto non lo prevede)."""
     pkg = package_for(client)
     if not pkg or content_type not in pkg["limits"]:
         return None
-    q = db.query(Post).filter(Post.client_id == client.id, Post.content_type == content_type,
-                              Post.cycle_number == (client.cycle_number or 1))
-    if exclude_post_id:
-        q = q.filter(Post.id != exclude_post_id)
-    # Stesso conteggio di client_usage: anche i task "inclusi nell'abbonamento" consumano crediti.
-    task_used = db.query(func.count(Task.id)).filter(
-        Task.client_id == client.id,
-        Task.cycle_number == (client.cycle_number or 1),
-        Task.category_service == content_type,
-        Task.subscription_included.is_(True),
-    ).scalar() or 0
     limit = pkg["limits"][content_type]
-    used = q.count() + task_used
+    used = len(_included_jobs(db, client, content_type, exclude_task_id=exclude_task_id,
+                              exclude_post_id=exclude_post_id))
     return {"limit": limit, "used": used, "remaining": limit - used}
+
+
+def task_credit_check(db, client: Client, category_service: str, exclude_task_id=None):
+    return credit_check(db, client, category_service, exclude_task_id=exclude_task_id)
 
 
 # Colori del calendario: tonalità medie leggibili sia col tema chiaro sia con quello scuro.
@@ -218,8 +243,11 @@ def is_active_client(client: Client) -> bool:
 
 
 def is_subscription_task(task) -> bool:
-    """Un lavoro è "in abbonamento" se incluso nel pacchetto o collegato a un contenuto del calendario."""
-    return bool(task and (task.subscription_included or task.post_id))
+    """Un lavoro è "in abbonamento" se la sua fatturazione è "incluso" (vedi ``billing_mode_of``).
+
+    Per i task precedenti alla migrazione 017 vale la regola di prima: incluso nel pacchetto o collegato a un
+    contenuto del calendario."""
+    return billing_mode_of(task) == "incluso"
 
 
 def is_subscription_work(log) -> bool:
@@ -242,6 +270,9 @@ def task_dict(t: Task) -> dict:
     """Colonne del task più ``assignee_id`` (alias di ``assigned_to_id`` usato dal frontend)."""
     d = t.to_dict()
     d["assignee_id"] = t.assigned_to_id
+    d["billing_mode"] = billing_mode_of(t)
+    d["price"] = t.price_charged_to_client
+    d["task_id"] = t.id
     return d
 
 
@@ -249,12 +280,17 @@ def sync_task_for_post(db, post: Post, client_name: str):
     title = f"{TASK_PREFIX[post.content_type]} - {client_name}"
     task = db.query(Task).filter_by(post_id=post.id).first()
     if not task:
-        db.add(Task(
+        delivered = post.status == "consegnato"
+        task = Task(
             title=title, description=post.title, client_id=post.client_id, post_id=post.id,
-            due_date=post.scheduled_at.date(), auto_generated=True, status="da_fare", priority="media",
-        ))
+            due_date=post.scheduled_at.date(), auto_generated=True, priority="media",
+            status="completato" if delivered else "da_fare", completed_at=utcnow() if delivered else None,
+            category_service=post.content_type, cycle_number=post.cycle_number, billing_mode="incluso",
+        )
+        db.add(task)
     else:
         task.title, task.client_id, task.due_date = title, post.client_id, post.scheduled_at.date()
+    return task
 
 
 def apply_task_status(task: Task, new_status: str):

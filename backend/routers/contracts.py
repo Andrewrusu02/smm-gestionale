@@ -84,6 +84,7 @@ def create_contract(body: ContractIn, user: User = Depends(require_admin), db: S
             description=body.description, due_date=body.due_date, 
             assigned_to_id=body.assigned_to, created_by=user.id,
             price_charged_to_client=body.price, activity_type="SINGLE_JOB",
+            billing_mode="extra" if body.price and body.price > 0 else "gratuito",
             auto_generated=True, status="da_fare",
         )
         db.add(task)

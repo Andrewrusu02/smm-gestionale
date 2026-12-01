@@ -151,6 +151,7 @@ def get_client(client_id: int, _: User = Depends(require_admin), db: Session = D
     d["payments"] = [{**p.to_dict(), "task_title": p.task.title if p.task else None}
                      for p in sorted(c.payments, key=lambda p: p.due_date, reverse=True)]
     d["tasks"] = [{**task_dict(t), "assignee_name": t.assignee.name if t.assignee else None,
+                   "publish_at": t.post.scheduled_at.isoformat() if t.post else None,
                    "assignee_avatar_url": avatar_url(t.assignee) if t.assignee else None}
                   for t in sorted(c.tasks, key=lambda t: t.created_at, reverse=True)[:30]]
     d["work_logs"] = [{

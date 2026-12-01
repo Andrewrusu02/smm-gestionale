@@ -149,6 +149,8 @@ class Task(SoftDelete, Base):
     activity_type = Column(String(20), nullable=False, default="SINGLE_JOB")
     start_date = Column(Date)
     subscription_included = Column(Boolean, nullable=False, default=False)
+    # Fatturazione del lavoro (unica per task e contenuto collegato): incluso | extra | gratuito.
+    billing_mode = Column(String(10), index=True)
     status = Column(String(20), default="da_fare")
     priority = Column(String(10), default="media")
     assigned_to_id = Column(Integer, ForeignKey("users.id"), index=True)
