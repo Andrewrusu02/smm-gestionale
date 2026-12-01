@@ -3,15 +3,15 @@ import {
   addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek,
 } from "date-fns";
 import { it } from "date-fns/locale";
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Plus, RefreshCw, Users } from "lucide-react";
+import { AlarmClock, Check, CheckCircle2, ChevronLeft, ChevronRight, Plus, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Chip, NativeSelect, PageHeader } from "@/components/common";
-import PostFormDialog from "@/pages/PostFormDialog";
+import JobDialog, { publishDefault } from "@/pages/JobDialog";
 import LeadFormDialog from "@/pages/LeadFormDialog";
 import { useAuth } from "@/context/AuthContext";
 import { api, errMsg, qs, useApi } from "@/lib/api";
-import { CATEGORIES, categoryOf, CONTENT_TYPES, fmtDate, fmtTime, MEETING_STYLE, parseDate } from "@/lib/constants";
+import { billingLabel, CATEGORIES, categoryOf, CONTENT_TYPES, fmtDate, fmtTime, JOB_TYPES, MEETING_STYLE, parseDate, todayISO } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useUrlParam } from "@/lib/useUrlParam";
 import { useAccent } from "@/lib/accent";
@@ -24,7 +24,9 @@ function PostPill({ p, onClick, full, draggable, moving }) {
   const accent = useAccent();
   const color = p.client_color || accent;
   const tip = [p.client_name, `${ct.label}${p.content_type === "sessione" ? "" : ""}`, p.title, `${fmtDate(p.scheduled_at)} ${fmtTime(p.scheduled_at)}`,
-    delivered ? "Consegnato" : null, p.assignee_name ? `Assegnato a ${p.assignee_name}` : null, draggable ? "Trascina su un altro giorno per spostarlo" : null]
+    p.billing_mode ? billingLabel(p.billing_mode, p.price) : null,
+    p.due_date && p.due_date !== p.scheduled_at.slice(0, 10) ? `Scadenza lavoro ${fmtDate(p.due_date)}` : null,
+    delivered ? "Consegnato" : null, p.assignee_name ? `Assegnato a ${p.assignee_name}` : null, draggable ? "Trascina su un altro giorno per spostare la pubblicazione" : null]
     .filter(Boolean).join(" · ");
   return (
     <button onClick={(e) => { e.stopPropagation(); onClick(p); }} data-testid={`calendar-post-${p.id}`} data-category={categoryOf(p.content_type)} data-delivered={delivered || undefined}
@@ -43,6 +45,7 @@ function PostPill({ p, onClick, full, draggable, moving }) {
       {p.content_type !== "sessione" && <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider opacity-70">{ct.label}</span>}
       {p.content_type === "sessione" && <span className={cn("shrink-0 rounded px-1 text-[9px] font-bold uppercase tracking-wider", delivered ? "bg-slate-100 text-slate-400" : "bg-emerald-200/70 text-emerald-800")}>Riprese</span>}
       <span className="truncate">{full ? `${p.client_name} · ${p.title}` : p.client_name}</span>
+      {p.billing_mode === "extra" && <span className="ml-auto shrink-0 font-num text-[9px] font-bold opacity-70" aria-label="Lavoro extra">€</span>}
     </button>
   );
 }
@@ -73,17 +76,31 @@ function MeetingPill({ m, onClick, full }) {
   );
 }
 
-function TaskPill({ task, full }) {
-  const value = task.start_date || task.due_date;
-  const title = task.title || task.name || task.category_service || "Attività";
+/** Scadenza di un lavoro: icona orologio, bordo tratteggiato; in ritardo in rosso, completata con la spunta. */
+function DeadlinePill({ task, onClick, full, draggable }) {
+  const title = task.post_title || task.title || "Lavoro";
   const done = task.status === "completato";
-  const tip = [task.client_name, title, value ? fmtDate(value) : null, done ? "Completata" : null, task.assignee_name ? `Assegnato a ${task.assignee_name}` : null].filter(Boolean).join(" · ");
-  return <div title={tip} style={task.client_color && !done ? { borderLeftColor: task.client_color } : undefined} data-done={done || undefined}
-    className={cn("flex w-full items-center gap-1 truncate rounded-md border border-l-[3px] px-1.5 py-1 text-[11px]",
-      done ? "border-slate-200 border-l-slate-300 bg-slate-50 text-slate-400" : "border-amber-200 bg-amber-50 text-amber-800")} data-testid={`calendar-task-${task.id}`}>
-    {done && <CheckCircle2 className="h-3 w-3 shrink-0" aria-label="Completata" />}
-    <span className="font-num shrink-0">{value ? fmtDate(value).slice(0, 5) : ""}</span><span className="truncate">{full ? `${task.client_name ? `${task.client_name} · ` : ""}${title}` : title}</span>
-  </div>;
+  const late = !done && task.due_date < todayISO();
+  const type = JOB_TYPES[task.category_service] || null;
+  const tip = ["Scadenza lavoro", task.client_name, type, title, fmtDate(task.due_date),
+    task.publish_at ? `Pubblicazione ${fmtDate(task.publish_at)} ${fmtTime(task.publish_at)}` : null,
+    done ? "Completato" : late ? "In ritardo" : null, task.assignee_name ? `Assegnato a ${task.assignee_name}` : null,
+    draggable ? "Trascina su un altro giorno per spostare la scadenza" : null].filter(Boolean).join(" · ");
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(task); }} title={tip} data-done={done || undefined} data-late={late || undefined}
+      draggable={draggable}
+      onDragStart={(e) => { e.dataTransfer.setData("application/x-smm-due", String(task.id)); e.dataTransfer.effectAllowed = "move"; }}
+      style={{ borderLeftStyle: "solid", ...(task.client_color && !done && !late ? { borderLeftColor: task.client_color } : {}) }}
+      className={cn("flex w-full items-center gap-1 truncate rounded-md border border-dashed border-l-[3px] px-1.5 py-1 text-left text-[11px] transition-transform hover:scale-[1.02]",
+        done ? "border-slate-200 border-l-slate-300 bg-slate-50 text-slate-400"
+          : late ? "border-rose-200 border-l-rose-500 bg-rose-50 font-semibold text-rose-700"
+          : "border-slate-300 bg-white text-slate-700",
+        draggable && "cursor-grab active:cursor-grabbing")} data-testid={`calendar-due-${task.id}`}>
+      {done ? <CheckCircle2 className="h-3 w-3 shrink-0" aria-label="Completato" /> : <AlarmClock className="h-3 w-3 shrink-0" aria-label="Scadenza" />}
+      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider opacity-70">Scade</span>
+      <span className="truncate">{full ? `${task.client_name ? `${task.client_name} · ` : ""}${title}` : task.client_name || title}</span>
+    </button>
+  );
 }
 
 function GoogleBadge() {
@@ -120,9 +137,11 @@ export default function CalendarPage() {
   const [clientId, setClientId] = useState("");
   const [hiddenCats, setHiddenCats] = useState([]);
   const [typeSel, setTypeSel] = useState("");
-  const [dialog, setDialog] = useState({ open: false, post: null, date: null });
+  const [showDeadlines, setShowDeadlines] = useState(true);
+  const [dialog, setDialog] = useState({ open: false, taskId: null, post: null, publish: null });
   const [leadDialog, setLeadDialog] = useState({ open: false, lead: null, date: null });
   const { data: clients } = useApi("/clients/basic");
+  const { data: users } = useApi("/users/basic");
 
   const range = useMemo(() => view === "month"
     ? { start: startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 }), end: endOfWeek(endOfMonth(cursor), { weekStartsOn: 1 }) }
@@ -134,14 +153,16 @@ export default function CalendarPage() {
   const endISO = format(range.end, "yyyy-MM-dd");
   const path = `/posts${qs({ start: startISO, end: endISO, client_id: clientId, content_type: typeSel })}`;
   const { data: posts, reload, setData: setPosts } = useApi(path);
-  const { data: tasks, reload: reloadTasks } = useApi(`/tasks${qs({ client_id: clientId })}`);
+  // Scadenze dei lavori nel periodo visibile (anche quelle completate, mostrate con la spunta).
+  const { data: tasks, reload: reloadTasks, setData: setTasks } = useApi(`/tasks${qs({ client_id: clientId, due_from: startISO, due_to: endISO })}`);
   const { data: meetings, reload: reloadMeetings } = useApi(isAdmin ? `/leads?start=${startISO}&end=${endISO}` : null);
   const { data: absences } = useApi(`/absences?start=${startISO}&end=${endISO}`);
 
   useEffect(() => {
     const h = () => { reload(); reloadTasks(); if (isAdmin) reloadMeetings(); };
     window.addEventListener("posts:reload", h);
-    return () => window.removeEventListener("posts:reload", h);
+    window.addEventListener("jobs:reload", h);
+    return () => { window.removeEventListener("posts:reload", h); window.removeEventListener("jobs:reload", h); };
   }, [reload, reloadTasks, reloadMeetings, isAdmin]);
 
   const byDay = (d) => [
@@ -149,19 +170,25 @@ export default function CalendarPage() {
       .map((a) => ({ kind: "absence", at: "0000", item: a })),
     ...(posts || []).filter((p) => showCat(categoryOf(p.content_type)) && isSameDay(parseDate(p.scheduled_at), d)).map((p) => ({ kind: "post", at: p.scheduled_at, item: p })),
     ...(showMeetings ? (meetings || []).filter((m) => m.meeting_at && isSameDay(parseDate(m.meeting_at), d)).map((m) => ({ kind: "meeting", at: m.meeting_at, item: m })) : []),
-    // I task generati dai contenuti sono già visibili come contenuto: non duplicarli.
-    ...(tasks || []).filter((t) => !t.post_id && (t.start_date || t.due_date) && isSameDay(parseDate(t.start_date || t.due_date), d)).map((t) => ({ kind: "task", at: `${t.start_date || t.due_date}T00:00:00`, item: t })),
+    // Scadenze dei lavori. Un lavoro con pubblicazione lo stesso giorno della scadenza compare una volta sola
+    // (come contenuto); se i giorni sono diversi compare anche come scadenza.
+    ...(showDeadlines ? (tasks || []).filter((t) => t.due_date && isSameDay(parseDate(t.due_date), d)
+      && !(t.post_id && t.publish_at && t.publish_at.slice(0, 10) === t.due_date)
+      && (!typeSel || t.category_service === typeSel)).map((t) => ({ kind: "task", at: `${t.due_date}T00:00:00`, item: t })) : []),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const openMeeting = (m) => setLeadDialog({ open: true, lead: m, date: null });
   const move = (dir) => setCursor((c) => (view === "month" ? addMonths(c, dir) : addWeeks(c, dir)));
   const toggleCat = (k) => setHiddenCats((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k]));
-  const openNew = (d) => isAdmin && setDialog({ open: true, post: null, date: d });
-  const openPost = (p) => setDialog({ open: true, post: p, date: null });
+  const openNew = (d) => isAdmin && setDialog({ open: true, taskId: null, post: null, publish: publishDefault(d) });
+  const openPost = (p) => setDialog({ open: true, taskId: p.task_id || null, post: p, publish: null });
+  const openDeadline = (t) => setDialog({ open: true, taskId: t.id, post: null, publish: null });
   const [dropDay, setDropDay] = useState(null);
   const [movingId, setMovingId] = useState(null);
   const dropOn = async (e, d) => {
     e.preventDefault();
     setDropDay(null);
+    const dueId = Number(e.dataTransfer.getData("application/x-smm-due"));
+    if (dueId) return moveDeadline(dueId, d);
     const id = Number(e.dataTransfer.getData("application/x-smm-post"));
     const p = (posts || []).find((x) => x.id === id);
     if (!p) return;
@@ -184,13 +211,31 @@ export default function CalendarPage() {
     }
   };
 
+  // Trascinare una scadenza cambia solo la scadenza del lavoro (la pubblicazione resta).
+  const moveDeadline = async (id, d) => {
+    const t = (tasks || []).find((x) => x.id === id);
+    const newDate = format(d, "yyyy-MM-dd");
+    if (!t || t.due_date === newDate) return;
+    const previous = tasks;
+    setTasks((list) => list.map((x) => (x.id === id ? { ...x, due_date: newDate } : x)));
+    try {
+      await api.put(`/jobs/${id}`, { due_date: newDate });
+      toast.success(`Scadenza spostata a ${format(d, "EEEE d MMMM", { locale: it })}`);
+      reload();
+      reloadTasks();
+    } catch (err) {
+      setTasks(previous);
+      toast.error(`Spostamento annullato: ${errMsg(err)}`);
+    }
+  };
+
   const title = view === "month"
     ? format(cursor, "LLLL yyyy", { locale: it })
     : `${format(range.start, "d MMM", { locale: it })} – ${format(range.end, "d MMM yyyy", { locale: it })}`;
 
   return (
     <div data-testid="calendar-page">
-      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti di tutti i clienti, un colore per cliente."
+      <PageHeader eyebrow="Piano editoriale" title="Calendario" subtitle="Contenuti e scadenze dei lavori di tutti i clienti, un colore per cliente."
         actions={<>
           {isAdmin && <GoogleBadge />}
           {isAdmin && <Button variant="outline" onClick={() => setLeadDialog({ open: true, lead: null, date: format(new Date(), "yyyy-MM-dd") })} data-testid="add-meeting-button"><Users className="mr-2 h-4 w-4" />Nuovo meeting</Button>}
@@ -232,7 +277,13 @@ export default function CalendarPage() {
           <option value="">Tutte le tipologie</option>
           {Object.entries(CONTENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </NativeSelect>
-        {(hiddenCats.length > 0 || typeSel) && <button onClick={() => { setHiddenCats([]); setTypeSel(""); }} className="text-xs font-semibold text-accent-600" data-testid="calendar-clear-types">Azzera filtri</button>}
+        <button type="button" onClick={() => setShowDeadlines((v) => !v)} aria-pressed={showDeadlines} data-testid="calendar-filter-deadlines"
+          title={showDeadlines ? "Clic per nascondere le scadenze dei lavori" : "Clic per mostrare le scadenze dei lavori"}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold shadow-sm transition-colors",
+            showDeadlines ? "border-accent-600 bg-accent-600 text-accent-foreground hover:bg-accent-700" : "border-slate-200 bg-white text-slate-400 line-through decoration-slate-300 hover:text-slate-600")}>
+          {showDeadlines ? <Check className="h-3.5 w-3.5" /> : <AlarmClock className="h-3.5 w-3.5 opacity-50" />}Scadenze
+        </button>
+        {(hiddenCats.length > 0 || typeSel || !showDeadlines) && <button onClick={() => { setHiddenCats([]); setTypeSel(""); setShowDeadlines(true); }} className="text-xs font-semibold text-accent-600" data-testid="calendar-clear-types">Azzera filtri</button>}
       </div>
       <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="grid min-w-[760px] grid-cols-7 border-b border-slate-100 bg-slate-50/60">
@@ -244,7 +295,7 @@ export default function CalendarPage() {
             const limit = view === "month" ? 3 : 50;
             return (
               <div key={d.toISOString()} onClick={() => openNew(d)} data-testid={`calendar-day-${format(d, "yyyy-MM-dd")}`}
-                onDragOver={isAdmin ? (e) => { if (e.dataTransfer.types.includes("application/x-smm-post")) { e.preventDefault(); setDropDay(d.toISOString()); } } : undefined}
+                onDragOver={isAdmin ? (e) => { if (e.dataTransfer.types.includes("application/x-smm-post") || e.dataTransfer.types.includes("application/x-smm-due")) { e.preventDefault(); setDropDay(d.toISOString()); } } : undefined}
                 onDragLeave={isAdmin ? () => setDropDay((x) => (x === d.toISOString() ? null : x)) : undefined}
                 onDrop={isAdmin ? (e) => dropOn(e, d) : undefined}
                 className={cn("group border-b border-r border-slate-100 p-1.5 transition-colors", view === "month" ? "min-h-[118px]" : "min-h-[420px]",
@@ -258,7 +309,7 @@ export default function CalendarPage() {
                   {items.slice(0, limit).map((e) => e.kind === "post"
                     ? <PostPill key={`p${e.item.id}`} p={e.item} onClick={openPost} full={view === "week"} draggable={isAdmin} moving={movingId === e.item.id} />
                     : e.kind === "absence" ? <AbsencePill key={`a${e.item.id}`} a={e.item} full={view === "week"} />
-                    : e.kind === "meeting" ? <MeetingPill key={`m${e.item.id}`} m={e.item} onClick={openMeeting} full={view === "week"} /> : <TaskPill key={`t${e.item.id}`} task={e.item} full={view === "week"} />)}
+                    : e.kind === "meeting" ? <MeetingPill key={`m${e.item.id}`} m={e.item} onClick={openMeeting} full={view === "week"} /> : <DeadlinePill key={`t${e.item.id}`} task={e.item} onClick={openDeadline} full={view === "week"} draggable={isAdmin} />)}
                   {items.length > limit && <p className="px-1 text-[11px] font-semibold text-slate-500">+{items.length - limit} altri</p>}
                 </div>
               </div>
@@ -266,8 +317,8 @@ export default function CalendarPage() {
           })}
         </div>
       </div>
-      <PostFormDialog open={dialog.open} onOpenChange={(o) => setDialog((s) => ({ ...s, open: o }))} post={dialog.post} defaultDate={dialog.date}
-        clients={clients || []} isAdmin={isAdmin} onSaved={() => { reload(); reloadTasks(); }} />
+      <JobDialog open={dialog.open} onOpenChange={(o) => setDialog((s) => ({ ...s, open: o }))} taskId={dialog.taskId} post={dialog.post}
+        defaultPublish={dialog.publish} clients={clients || []} users={users || []} onSaved={() => { reload(); reloadTasks(); }} />
       {isAdmin && <LeadFormDialog open={leadDialog.open} onOpenChange={(o) => setLeadDialog((s) => ({ ...s, open: o }))} lead={leadDialog.lead} defaultDate={leadDialog.date} onSaved={reloadMeetings} />}
     </div>
   );

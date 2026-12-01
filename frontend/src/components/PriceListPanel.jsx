@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Panel } from "@/components/common";
 import { api, errMsg, useApi } from "@/lib/api";
-import { SERVICE_CATEGORIES } from "@/pages/TaskFormDialog";
+import { SERVICE_CATEGORIES } from "@/lib/constants";
 
 /** Listino personalizzato del cliente: precompila il prezzo dei lavori extra per categoria. */
 export default function PriceListPanel({ clientId }) {

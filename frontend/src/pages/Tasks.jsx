@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react";
-import { CalendarClock, Check, CheckCircle2, Hand, MoreHorizontal, Pencil, Plus, Search, Undo2, UserRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlarmClock, CalendarDays, Check, CheckCircle2, Hand, MoreHorizontal, Pencil, Plus, Search, Undo2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Chip, Loading, NativeSelect, PageHeader, UserAvatar } from "@/components/common";
-import TaskFormDialog from "@/pages/TaskFormDialog";
+import JobDialog from "@/pages/JobDialog";
 import CompleteTaskDialog from "@/pages/CompleteTaskDialog";
 import { useAuth } from "@/context/AuthContext";
 import { api, errMsg, useApi } from "@/lib/api";
-import { fmtDate, PRIORITY, TASK_STATUSES, todayISO } from "@/lib/constants";
+import { BILLING_MODES, billingLabel, fmtDate, fmtDayMonth, PRIORITY, TASK_STATUSES, todayISO } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -24,25 +24,33 @@ function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComple
   const canRelease = (mine || (isAdmin && t.assignee_id)) && !done;
   return (
     <div draggable={canEdit && !done} onDragStart={(e) => e.dataTransfer.setData("text/plain", String(t.id))} data-testid={`task-card-${t.id}`}
-      className={cn("group relative rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-shadow hover:shadow-md", canEdit && !done && "cursor-grab active:cursor-grabbing")}>
+      onClick={() => onEdit(t)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onEdit(t); }}
+      className={cn("group relative cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition-shadow hover:shadow-md", canEdit && !done && "active:cursor-grabbing")}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           {t.priority === "alta" && <Chip className={cn("mb-1", PRIORITY.alta.chip)} testId={`task-priority-${t.id}`}>Alta</Chip>}
-          <button onClick={() => canEdit && onEdit(t)} title={t.description || t.title}
+          <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(t); }} title={t.description || t.title}
             className={cn("block w-full text-left text-sm font-semibold leading-snug hover:text-accent-700", done ? "text-slate-500" : "text-slate-800")} data-testid={`task-title-${t.id}`}>
-            {done && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />}{t.title}
+            {done && <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />}{t.post_title && t.auto_generated ? t.post_title : t.title}
           </button>
           <p className="mt-0.5 truncate text-xs text-slate-500">{t.client_name || "Interno"}</p>
+          {(t.publish_at || t.due_date) && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500" data-testid={`task-dates-${t.id}`}>
+              {t.publish_at && <span className="inline-flex items-center gap-1" title="Pubblicazione nel calendario"><CalendarDays className="h-3.5 w-3.5" />esce {fmtDayMonth(t.publish_at)}</span>}
+              {t.publish_at && t.due_date && <span aria-hidden>·</span>}
+              {t.due_date && <span className={cn("inline-flex items-center gap-1", late && "font-semibold text-rose-600")} title={late ? "Scadenza passata" : "Scadenza del lavoro"}><AlarmClock className="h-3.5 w-3.5" />scade {fmtDayMonth(t.due_date)}</span>}
+            </p>
+          )}
         </div>
         {canEdit && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" aria-label="Azioni" data-testid={`task-menu-${t.id}`}
+              <button type="button" aria-label="Azioni" data-testid={`task-menu-${t.id}`} onClick={(e) => e.stopPropagation()}
                 className="-mr-1 shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-48" onClick={(e) => e.stopPropagation()}>
               <DropdownMenuItem onSelect={() => onEdit(t)}><Pencil className="mr-2 h-4 w-4" />Modifica</DropdownMenuItem>
               {canClaim && <DropdownMenuItem onSelect={() => onClaim(t)} data-testid={`take-charge-button-task-${t.id}`}><Hand className="mr-2 h-4 w-4" />Prendi in carico</DropdownMenuItem>}
               {canRelease && <DropdownMenuItem onSelect={() => onRelease(t)} data-testid={`release-task-${t.id}`}><Undo2 className="mr-2 h-4 w-4" />Rilascia</DropdownMenuItem>}
@@ -60,12 +68,13 @@ function TaskCard({ t, me, isAdmin, onClaim, onRelease, onMove, onEdit, onComple
         )}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
-        <span className={cn("flex items-center gap-1", late && "font-semibold text-rose-600")}>
-          <CalendarClock className="h-3.5 w-3.5" />{done ? `Completato ${fmtDate(t.completed_at)}` : fmtDate(t.due_date)}
+        <span className="flex min-w-0 items-center gap-1.5">
+          {t.billing_mode && <Chip className={cn("px-2 py-0 text-[11px]", (BILLING_MODES[t.billing_mode] || BILLING_MODES.gratuito).chip)} testId={`task-billing-${t.id}`}>{billingLabel(t.billing_mode, t.price)}</Chip>}
+          {done && <span className="truncate">Completato {fmtDate(t.completed_at)}</span>}
         </span>
         <span className="flex items-center gap-1.5">
           {!done && (
-            <Button size="sm" onClick={() => onComplete(t)} data-testid={`complete-task-${t.id}`}
+            <Button size="sm" onClick={(e) => { e.stopPropagation(); onComplete(t); }} data-testid={`complete-task-${t.id}`}
               className="h-6 rounded-md bg-emerald-600 px-2 text-[11px] hover:bg-emerald-700 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100">
               <Check className="mr-1 h-3 w-3" />Completa
             </Button>
@@ -92,6 +101,12 @@ export default function Tasks() {
   useUrlParam("q", (v) => setFilter((f) => ({ ...f, q: v })));
   const [dialog, setDialog] = useState({ open: false, task: null });
   const [over, setOver] = useState(null);
+  // Lavori creati o modificati da altre finestre (es. calendario): ricarica.
+  useEffect(() => {
+    const h = () => { reloadOpen(); if (showDone) reloadDone(); };
+    window.addEventListener("jobs:reload", h);
+    return () => window.removeEventListener("jobs:reload", h);
+  }, [reloadOpen, reloadDone, showDone]);
 
   const visible = useMemo(() => tasks.filter((t) =>
     `${t.title} ${t.client_name || ""}`.toLowerCase().includes(filter.q.toLowerCase()) &&
@@ -126,8 +141,8 @@ export default function Tasks() {
 
   return (
     <div data-testid="tasks-page">
-      <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Lavori e attività di tutti i clienti: trascina le card per cambiare stato."
-        actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro / attività</Button>} />
+      <PageHeader eyebrow="Hub operativo" title="Bacheca lavori" subtitle="Lavori di tutti i clienti, anche quelli programmati nel calendario: trascina le card per cambiare stato."
+        actions={<Button onClick={() => setDialog({ open: true, task: null, complete: false })} className="rounded-xl bg-accent-600 hover:bg-accent-700" data-testid="add-task-button"><Plus className="mr-2 h-4 w-4" />Nuovo lavoro</Button>} />
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative md:w-72">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -170,7 +185,7 @@ export default function Tasks() {
           })}
         </div>
       )}
-      <TaskFormDialog open={dialog.open && !dialog.complete} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} task={dialog.task} clients={clients || []} users={users || []} onSaved={reload} />
+      <JobDialog open={dialog.open && !dialog.complete} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} taskId={dialog.task?.id || null} clients={clients || []} users={users || []} onSaved={reload} />
       <CompleteTaskDialog task={dialog.task} open={dialog.open && dialog.complete} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} users={users || []} onCompleted={reload} />
     </div>
   );

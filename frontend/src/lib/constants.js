@@ -97,3 +97,41 @@ export const fmtBytes = (n) => {
   const i = Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
   return `${(n / 1024 ** i).toLocaleString("it-IT", { maximumFractionDigits: 1 })} ${units[i]}`;
 };
+
+// Categorie dei lavori extra (listino personalizzato).
+export const SERVICE_CATEGORIES = [
+  ["reel", "Reel"],
+  ["carosello", "Carosello"],
+  ["grafica", "Grafica"],
+  ["sessione", "Sessione di registrazione"],
+  ["copywriting_script", "Copywriting / Script"],
+  ["altro", "Altro"],
+];
+
+// Tipi di lavoro: quelli del calendario (CONTENT_TYPES) possono avere una data di pubblicazione/ripresa.
+export const JOB_TYPES = {
+  ...Object.fromEntries(Object.entries(CONTENT_TYPES).map(([k, v]) => [k, v.label])),
+  copywriting_script: "Copywriting / Script",
+  altro: "Altro",
+};
+export const isCalendarType = (type) => Boolean(CONTENT_TYPES[type]);
+
+// Fatturazione del lavoro (unica per task e contenuto del calendario).
+export const BILLING_MODES = {
+  incluso: { label: "Incluso nell'abbonamento", short: "Incluso", chip: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  extra: { label: "Lavoro extra", short: "Extra", chip: "bg-amber-50 text-amber-800 border-amber-200" },
+  gratuito: { label: "Senza prezzo", short: "Senza prezzo", chip: "bg-slate-100 text-slate-600 border-slate-200" },
+};
+export const billingLabel = (mode, price) =>
+  mode === "extra" ? `Extra ${eur(price)}` : (BILLING_MODES[mode] || BILLING_MODES.gratuito).short;
+
+export function computeFinalPrice(listPrice, discountType, discountValue) {
+  const base = Number(listPrice) || 0;
+  const value = Number(discountValue) || 0;
+  if (discountType === "percent") return Math.max(0, Math.round((base - (base * value) / 100) * 100) / 100);
+  if (discountType === "amount") return Math.max(0, Math.round((base - value) * 100) / 100);
+  return base;
+}
+
+// "04/12" e "04/12 alle 10:00" per riepiloghi e card.
+export const fmtDayMonth = (d) => (d ? parseDate(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }) : "");

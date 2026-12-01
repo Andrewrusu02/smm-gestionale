@@ -12,10 +12,10 @@ import ClientReportButton from "@/components/ClientReportButton";
 import ClientFormDialog from "@/pages/ClientFormDialog";
 import { api, errMsg, useApi } from "@/lib/api";
 import VideoScripts from "@/pages/VideoScripts";
-import TaskFormDialog from "@/pages/TaskFormDialog";
+import JobDialog from "@/pages/JobDialog";
 import { WorkLogDialog } from "@/pages/Team";
 import {
-  CONTENT_TYPES, eur, fmtDate, fmtDateTime, PACKAGE_STYLE, PAYMENT_STATUS, TASK_STATUS_MAP,
+  BILLING_MODES, billingLabel, CONTENT_TYPES, eur, fmtDate, fmtDateTime, fmtDayMonth, PACKAGE_STYLE, PAYMENT_STATUS, TASK_STATUS_MAP,
 } from "@/lib/constants";
 
 export default function ClientDetail() {
@@ -25,7 +25,7 @@ export default function ClientDetail() {
   const { data: users } = useApi("/users/basic");
   const [edit, setEdit] = useState(false);
   const [jobOpen, setJobOpen] = useState(false);
-  const [taskEdit, setTaskEdit] = useState(null);
+  const [jobEdit, setJobEdit] = useState(null); // { taskId } oppure { post }
   const [logEdit, setLogEdit] = useState(null);
 
   if (loading && !c) return <Loading />;
@@ -80,7 +80,7 @@ export default function ClientDetail() {
               <span className="text-xs text-slate-500" data-testid="client-cycle-info">Ciclo {c.cycle_number || 1} · dal {fmtDate(c.cycle_started_at || c.start_date)}</span>}>
               {c.credits_exhausted && <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700" data-testid="credits-exhausted-banner">Pacchetto esaurito: tutti i crediti sono stati utilizzati. Rinnova il pacchetto per un nuovo ciclo.</p>}
               <PackageUsage usage={c.usage} pkg={c.package} testPrefix="client-package-progress" />
-              <p className="mt-4 text-xs text-slate-400">Il pacchetto non scade a fine mese: ogni contenuto programmato a calendario scala 1 credito. Eliminandolo il credito torna disponibile.</p>
+              <p className="mt-4 text-xs text-slate-400">Il pacchetto non scade a fine mese: ogni lavoro «Incluso nell'abbonamento» (in calendario o in bacheca) scala 1 credito; i lavori extra e quelli senza prezzo no. Eliminandolo il credito torna disponibile.</p>
             </Panel>
           ) : (
             <Panel title="Lavori singoli">
@@ -98,7 +98,7 @@ export default function ClientDetail() {
             {!c.posts?.length ? <p className="text-sm text-slate-500">Nessun contenuto programmato.</p> : (
               <ul className="divide-y divide-slate-100">
                 {(c.posts || []).map((p) => (
-                  <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <li key={p.id} className="flex cursor-pointer items-center justify-between rounded-lg py-2.5 text-sm hover:bg-slate-50" onClick={() => setJobEdit({ post: p })}>
                     <span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${CONTENT_TYPES[p.content_type].dot}`} />{p.title}</span>
                     <span className="flex items-center gap-3 text-xs text-slate-500">{CONTENT_TYPES[p.content_type].label} · {fmtDateTime(p.scheduled_at)}
                       {p.status === "consegnato" && <Chip className="border-emerald-200 bg-emerald-50 text-emerald-700">Consegnato</Chip>}</span>
@@ -111,9 +111,13 @@ export default function ClientDetail() {
             {!c.tasks?.length ? <p className="text-sm text-slate-500">Nessun task.</p> : (
               <ul className="divide-y divide-slate-100">
                 {(c.tasks || []).map((t) => (
-                  <li key={t.id} className="flex items-center justify-between py-2.5 text-sm">
-                    <span className="truncate">{t.title}</span>
-                    <span className="flex items-center gap-2 text-xs text-slate-500">{t.assignee_name && <UserAvatar name={t.assignee_name} url={t.assignee_avatar_url} size="xs" />}{t.assignee_name || "Non assegnato"}<Chip className={(TASK_STATUS_MAP[t.status] || TASK_STATUS_MAP.da_fare).chip}>{(TASK_STATUS_MAP[t.status] || TASK_STATUS_MAP.da_fare).label}</Chip><Button size="icon" variant="ghost" onClick={() => setTaskEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button></span>
+                  <li key={t.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate">{t.title}</span>
+                      {(t.publish_at || t.due_date) && <span className="block text-xs text-slate-500">{[t.publish_at && `esce ${fmtDayMonth(t.publish_at)}`, t.due_date && `scade ${fmtDayMonth(t.due_date)}`].filter(Boolean).join(" · ")}</span>}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                      {t.billing_mode && <Chip className={(BILLING_MODES[t.billing_mode] || BILLING_MODES.gratuito).chip}>{billingLabel(t.billing_mode, t.price)}</Chip>}{t.assignee_name && <UserAvatar name={t.assignee_name} url={t.assignee_avatar_url} size="xs" />}{t.assignee_name || "Non assegnato"}<Chip className={(TASK_STATUS_MAP[t.status] || TASK_STATUS_MAP.da_fare).chip}>{(TASK_STATUS_MAP[t.status] || TASK_STATUS_MAP.da_fare).label}</Chip><Button size="icon" variant="ghost" onClick={() => setJobEdit({ taskId: t.id })} aria-label="Apri il lavoro"><Pencil className="h-3.5 w-3.5" /></Button></span>
                   </li>
                 ))}
               </ul>
@@ -153,8 +157,9 @@ export default function ClientDetail() {
         </div>
       </div>
       <ClientFormDialog open={edit} onOpenChange={setEdit} client={c} onSaved={reload} />
-      <TaskFormDialog open={jobOpen} onOpenChange={setJobOpen} clientId={c.id} clients={[c]} users={users || []} onSaved={reload} />
-      <TaskFormDialog open={!!taskEdit} onOpenChange={(open) => !open && setTaskEdit(null)} task={taskEdit} clientId={c.id} clients={[c]} users={users || []} onSaved={() => { setTaskEdit(null); reload(); }} />
+      <JobDialog open={jobOpen} onOpenChange={setJobOpen} clientId={c.id} clients={[c]} users={users || []} onSaved={reload} />
+      <JobDialog open={!!jobEdit} onOpenChange={(open) => !open && setJobEdit(null)} taskId={jobEdit?.taskId || null} post={jobEdit?.post || null}
+        clients={[c]} users={users || []} onSaved={reload} />
       <WorkLogDialog open={!!logEdit} onOpenChange={(open) => !open && setLogEdit(null)} log={logEdit} clients={[c]} onDone={reload} />
     </div>
   );
